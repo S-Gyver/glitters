@@ -108,6 +108,7 @@ export function normalizeProduct(raw, idx = 0) {
     images,
     models,
     sizes,
+    specifications: Array.isArray(raw?.specifications) ? raw.specifications : [],
     description: String(raw?.description || '').trim() || 'สินค้าพร้อมส่งจากคลัง Whatever Glitters',
     sourceUrl: raw?.sourceUrl || '',
     source: raw?.source || 'manual',

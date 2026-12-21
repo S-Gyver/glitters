@@ -42,6 +42,7 @@ export default function AdminProductsTab({
   const [fImages, setFImages] = useState([])
   const [fNewImageUrl, setFNewImageUrl] = useState('')
   const [fModels, setFModels] = useState([]) // [{ name, costPrice, price, stock, imageUrl }]
+  const [fSpecs, setFSpecs] = useState([]) // [{ label, value }]
   const [fVideoUrl, setFVideoUrl] = useState('')
   const [fSourceUrl, setFSourceUrl] = useState('')
   const [fDesc, setFDesc] = useState('')
@@ -61,6 +62,10 @@ export default function AdminProductsTab({
     setFModels([
       { name: 'S', costPrice: 0, price: 590, stock: 10, imageUrl: '' },
       { name: 'M', costPrice: 0, price: 590, stock: 10, imageUrl: '' },
+    ])
+    setFSpecs([
+      { label: 'วัสดุ', value: '' },
+      { label: 'ส่งจาก', value: 'ประเทศไทย' },
     ])
     setFVideoUrl('')
     setFSourceUrl('')
@@ -103,6 +108,7 @@ export default function AdminProductsTab({
       setFModels([])
     }
     setFVideoUrl(p.videoUrl || '')
+    setFSpecs(Array.isArray(p.specifications) ? p.specifications.map((s) => ({ label: s.label || '', value: s.value || '' })) : [])
     setFSourceUrl(p.sourceUrl || '')
     setFDesc(p.description || '')
     setModalOpen(true)
@@ -217,6 +223,9 @@ export default function AdminProductsTab({
         stock: totalStock,
         models: cleanModels,
         sizes: cleanModels.length ? cleanModels.map((m) => m.name) : ['Freesize'],
+        specifications: fSpecs
+          .map((s) => ({ label: String(s.label || '').trim(), value: String(s.value || '').trim() }))
+          .filter((s) => s.label && s.value),
         imageUrl: fImages[0] || '',
         images: fImages,
         videoUrl: fVideoUrl.trim(),
@@ -648,7 +657,56 @@ export default function AdminProductsTab({
                   )}
                 </div>
 
-                {/* 4. Video, Source URL & Full Description */}
+                {/* 4. Specifications (ข้อมูลจำเพาะของสินค้า) */}
+                <div className="space-y-2.5 rounded-lg border border-outline-variant bg-surface-container-low p-4">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-on-surface">📋 ข้อมูลจำเพาะของสินค้า ({fSpecs.length} รายการ)</span>
+                    <button
+                      type="button"
+                      onClick={() => setFSpecs((prev) => [...prev, { label: '', value: '' }])}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded bg-primary px-2.5 py-1 text-[11px] font-semibold text-on-primary hover:bg-primary-container"
+                    >
+                      <Plus className="h-3 w-3" /> เพิ่มข้อมูลจำเพาะ
+                    </button>
+                  </div>
+                  {fSpecs.length === 0 ? (
+                    <p className="text-[11px] text-on-surface-variant">ยังไม่มีข้อมูลจำเพาะ (เช่น หมวดหมู่, คลัง, เพศ, วัสดุ, ส่งจาก)</p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {fSpecs.map((sp, idx) => (
+                        <div key={idx} className="grid grid-cols-[130px_1fr_28px] items-center gap-2">
+                          <input
+                            type="text"
+                            value={sp.label}
+                            onChange={(e) =>
+                              setFSpecs((prev) => prev.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))
+                            }
+                            placeholder="เช่น วัสดุ / เพศ"
+                            className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-xs font-semibold outline-none focus:border-primary"
+                          />
+                          <input
+                            type="text"
+                            value={sp.value}
+                            onChange={(e) =>
+                              setFSpecs((prev) => prev.map((x, i) => (i === idx ? { ...x, value: e.target.value } : x)))
+                            }
+                            placeholder="ค่าข้อมูล..."
+                            className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-xs outline-none focus:border-primary"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setFSpecs((prev) => prev.filter((_, i) => i !== idx))}
+                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-outline-variant text-error hover:bg-error-container"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* 5. Video, Source URL & Full Description */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <label className="flex flex-col gap-1">
                     <span className="inline-flex items-center gap-1 font-semibold"><Video className="h-3.5 w-3.5 text-secondary" /> ลิงก์วิดีโอสินค้า (ถ้ามี)</span>

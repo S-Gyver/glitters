@@ -114,6 +114,20 @@ export default function ProductModal({ product, onAddToCart, onClose }) {
                 {product.description}
               </p>
 
+              {Array.isArray(product.specifications) && product.specifications.length > 0 && (
+                <div className="rounded-sm border border-outline-variant bg-surface-container-low p-3 text-xs">
+                  <div className="mb-1.5 font-semibold text-on-surface">ข้อมูลจำเพาะของสินค้า</div>
+                  <div className="space-y-1">
+                    {product.specifications.map((sp, i) => (
+                      <div key={i} className="flex justify-between gap-3">
+                        <span className="shrink-0 text-on-surface-variant">{sp.label}</span>
+                        <span className="text-right font-medium text-on-surface">{sp.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="pt-2">
                 <span className="mb-2 block text-xs font-semibold text-on-surface">
                   ตัวเลือก / ไซส์ ({sizes.length})
