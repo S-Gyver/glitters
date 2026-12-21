@@ -1196,14 +1196,14 @@ export default function AdminProductsTab({
                         </div>
                       </label>
 
-                      <div className="flex flex-col gap-1">
+                      <div className="flex min-w-0 flex-col gap-1">
                         <span className="font-semibold">ขนาดพัสดุ (กว้าง × ยาว × สูง cm)</span>
-                        <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1.5">
-                          <input type="number" min="0" value={fDimW} onChange={(e) => setFDimW(e.target.value)} placeholder="กว้าง" className="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-center font-mono outline-none focus:border-primary" />
+                        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
+                          <input type="number" min="0" value={fDimW} onChange={(e) => setFDimW(e.target.value)} placeholder="กว้าง" className="w-full min-w-0 rounded border border-outline-variant bg-surface-container-lowest px-2 py-2 text-center font-mono outline-none focus:border-primary" />
                           <span className="text-on-surface-variant">×</span>
-                          <input type="number" min="0" value={fDimL} onChange={(e) => setFDimL(e.target.value)} placeholder="ยาว" className="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-center font-mono outline-none focus:border-primary" />
+                          <input type="number" min="0" value={fDimL} onChange={(e) => setFDimL(e.target.value)} placeholder="ยาว" className="w-full min-w-0 rounded border border-outline-variant bg-surface-container-lowest px-2 py-2 text-center font-mono outline-none focus:border-primary" />
                           <span className="text-on-surface-variant">×</span>
-                          <input type="number" min="0" value={fDimH} onChange={(e) => setFDimH(e.target.value)} placeholder="สูง" className="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-center font-mono outline-none focus:border-primary" />
+                          <input type="number" min="0" value={fDimH} onChange={(e) => setFDimH(e.target.value)} placeholder="สูง" className="w-full min-w-0 rounded border border-outline-variant bg-surface-container-lowest px-2 py-2 text-center font-mono outline-none focus:border-primary" />
                         </div>
                       </div>
                     </div>
