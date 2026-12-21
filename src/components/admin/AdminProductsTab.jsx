@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
   Download,
   ExternalLink,
   ImagePlus,
@@ -14,6 +16,7 @@ import {
   Truck,
   Video,
   X,
+  ZoomIn,
 } from 'lucide-react'
 import {
   CATEGORIES,
@@ -126,6 +129,13 @@ export default function AdminProductsTab({
   const [fShipping, setFShipping] = useState(DEFAULT_SHIPPING_OPTIONS.map((o) => ({ ...o })))
 
   const [saving, setSaving] = useState(false)
+  const [lightbox, setLightbox] = useState(null) // { images: string[], index: number, caption?: string }
+
+  const openLightbox = (imagesList, index = 0, caption = '') => {
+    const clean = (Array.isArray(imagesList) ? imagesList : [imagesList]).filter(Boolean)
+    if (!clean.length) return
+    setLightbox({ images: clean, index: Math.max(0, Math.min(index, clean.length - 1)), caption })
+  }
 
   const openAdd = () => {
     setEditing(null)
@@ -535,9 +545,14 @@ export default function AdminProductsTab({
                     <tr key={p.id} className="transition-colors hover:bg-surface-container-low/60">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="h-12 w-10 shrink-0 overflow-hidden rounded-sm border border-outline-variant bg-surface-container">
+                          <button
+                            type="button"
+                            onClick={() => p.image && openLightbox(p.images?.length ? p.images : [p.image], 0, p.name)}
+                            title="คลิกเพื่อดูรูปใหญ่"
+                            className="h-12 w-10 shrink-0 cursor-zoom-in overflow-hidden rounded-sm border border-outline-variant bg-surface-container transition hover:border-secondary"
+                          >
                             {p.image && <img src={p.image} alt={p.name} className="h-full w-full object-cover" />}
-                          </div>
+                          </button>
                           <div className="min-w-0 max-w-[260px]">
                             <div className="truncate font-semibold text-on-surface">{p.name}</div>
                             <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-on-surface-variant">
@@ -757,7 +772,9 @@ export default function AdminProductsTab({
                               <img
                                 src={img}
                                 alt=""
-                                className={`w-full object-cover ${fImageRatio === '3:4' ? 'aspect-[3/4]' : 'aspect-square'}`}
+                                onClick={() => openLightbox(fImages, idx, fName || 'ภาพสินค้า')}
+                                title="คลิกเพื่อดูรูปใหญ่"
+                                className={`w-full cursor-zoom-in object-cover transition duration-200 group-hover:scale-105 ${fImageRatio === '3:4' ? 'aspect-[3/4]' : 'aspect-square'}`}
                               />
                               {idx === 0 && (
                                 <span className="absolute left-1 top-1 rounded bg-primary/90 px-1.5 py-0.5 text-[9px] font-bold text-gold-foil">
@@ -783,7 +800,11 @@ export default function AdminProductsTab({
                     {/* Product Cover + Video */}
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div className="flex items-center gap-3 rounded-lg border border-outline-variant bg-surface-container-low p-3">
-                        <div className="h-16 w-16 shrink-0 overflow-hidden rounded border border-outline-variant bg-surface-container-lowest">
+                        <div
+                          onClick={() => fImages[0] && openLightbox(fImages, 0, `${fName || 'สินค้า'} (Product Cover)`)}
+                          title={fImages[0] ? 'คลิกเพื่อดูรูปใหญ่' : ''}
+                          className={`h-16 w-16 shrink-0 overflow-hidden rounded border border-outline-variant bg-surface-container-lowest ${fImages[0] ? 'cursor-zoom-in hover:border-secondary' : ''}`}
+                        >
                           {fImages[0] ? (
                             <img src={fImages[0]} alt="Product Cover" className="h-full w-full object-cover" />
                           ) : (
@@ -1044,7 +1065,16 @@ export default function AdminProductsTab({
                                 <tr key={idx}>
                                   <td className="py-2 pr-2">
                                     <div className="flex items-center gap-2">
-                                      <div className="h-9 w-9 shrink-0 overflow-hidden rounded border border-outline-variant bg-surface-container-lowest">
+                                      <div
+                                        onClick={() => {
+                                          if (!m.imageUrl) return
+                                          const varImgs = fModels.map((x) => x.imageUrl).filter(Boolean)
+                                          const foundIdx = varImgs.indexOf(m.imageUrl)
+                                          openLightbox(varImgs.length ? varImgs : [m.imageUrl], foundIdx >= 0 ? foundIdx : 0, `${fVariationName || 'ตัวเลือก'}: ${m.name}`)
+                                        }}
+                                        title={m.imageUrl ? 'คลิกเพื่อดูรูปใหญ่' : ''}
+                                        className={`h-9 w-9 shrink-0 overflow-hidden rounded border border-outline-variant bg-surface-container-lowest ${m.imageUrl ? 'cursor-zoom-in transition hover:border-secondary' : ''}`}
+                                      >
                                         {m.imageUrl ? (
                                           <img src={m.imageUrl} alt={m.name} className="h-full w-full object-cover" />
                                         ) : (
@@ -1256,6 +1286,71 @@ export default function AdminProductsTab({
               </div>
             </form>
           </div>
+        </div>
+      )}
+      {/* Image Lightbox Modal */}
+      {lightbox && (
+        <div
+          onClick={() => setLightbox(null)}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm"
+        >
+          <button
+            type="button"
+            onClick={() => setLightbox(null)}
+            title="ปิด"
+            className="absolute right-4 top-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+          >
+            <X className="h-5 w-5" />
+          </button>
+
+          {lightbox.images.length > 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                setLightbox((prev) => ({
+                  ...prev,
+                  index: (prev.index - 1 + prev.images.length) % prev.images.length,
+                }))
+              }}
+              className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30 sm:left-6"
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </button>
+          )}
+
+          <div onClick={(e) => e.stopPropagation()} className="flex max-h-[90vh] max-w-[90vw] flex-col items-center gap-3">
+            <img
+              src={lightbox.images[lightbox.index]}
+              alt={lightbox.caption || 'ภาพสินค้า'}
+              className="max-h-[80vh] max-w-[88vw] rounded-lg bg-white object-contain shadow-2xl"
+            />
+            <div className="flex items-center gap-3 rounded-full bg-black/60 px-4 py-1.5 text-xs text-white">
+              <ZoomIn className="h-3.5 w-3.5 text-gold-foil" />
+              {lightbox.caption && <span className="max-w-[55vw] truncate font-medium">{lightbox.caption}</span>}
+              {lightbox.images.length > 1 && (
+                <span className="font-mono text-white/80">
+                  {lightbox.index + 1} / {lightbox.images.length}
+                </span>
+              )}
+            </div>
+          </div>
+
+          {lightbox.images.length > 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                setLightbox((prev) => ({
+                  ...prev,
+                  index: (prev.index + 1) % prev.images.length,
+                }))
+              }}
+              className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/30 sm:right-6"
+            >
+              <ChevronRight className="h-6 w-6" />
+            </button>
+          )}
         </div>
       )}
     </div>
