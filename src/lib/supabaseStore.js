@@ -72,6 +72,24 @@ export function cleanShopeeTitle(raw = '') {
     .trim()
 }
 
+export const DEFAULT_SHIPPING_OPTIONS = [
+  { id: 'standard', group: 'Standard', name: 'Standard Delivery - ส่งธรรมดาในประเทศ', fee: 29, enabled: true },
+  { id: 'instant', group: 'Instant', name: 'Instant Delivery - ส่งทันที (แพ็ก 30 นาที)', fee: 30, enabled: true },
+  { id: 'express', group: 'Express', name: 'Express Delivery - ส่งด่วน', fee: 29, enabled: false },
+]
+
+export const DEFAULT_SPEC_TEMPLATES = [
+  'แบรนด์',
+  'วัสดุ',
+  'เพศ',
+  'ประเทศต้นกำเนิดสินค้า',
+  'ลวดลาย',
+  'ประเภทของหนัง',
+  'ความยาว',
+  'Custom Product',
+  'Model',
+]
+
 export function normalizeProduct(raw, idx = 0) {
   const mapped = CAT_MAP[raw?.category] || { id: 'dress', label: 'เดรส' }
   const images =
@@ -80,15 +98,33 @@ export function normalizeProduct(raw, idx = 0) {
       : raw?.imageUrl || raw?.image
       ? [raw.imageUrl || raw.image]
       : []
+  const coverImage = raw?.coverImage || images[0] || ''
   const price = Math.max(0, Math.round(Number(raw?.price) || 0))
   const orig = Math.round(Number(raw?.originalPrice) || 0)
   const costPrice = Math.max(0, Math.round(Number(raw?.costPrice ?? price) || 0))
-  const models = Array.isArray(raw?.models) ? raw.models : []
+  const models = Array.isArray(raw?.models)
+    ? raw.models.map((m) => ({
+        name: String(m?.name || 'มาตรฐาน'),
+        imageUrl: m?.imageUrl || m?.image_url || '',
+        originalPrice: Math.max(0, Math.round(Number(m?.originalPrice ?? orig ?? 0) || 0)),
+        price: Math.max(0, Math.round(Number(m?.price ?? price) || 0)),
+        costPrice: Math.max(0, Math.round(Number(m?.costPrice ?? costPrice) || 0)),
+        stock: Math.max(0, parseInt(m?.stock ?? 0, 10) || 0),
+        sku: String(m?.sku || '').trim(),
+        gtin: String(m?.gtin || '').trim(),
+      }))
+    : []
   const sizes = models.length
     ? models.map((m) => m.name).filter(Boolean)
     : Array.isArray(raw?.sizes) && raw.sizes.length
     ? raw.sizes
     : ['Freesize']
+
+  const parcel = raw?.parcelDimensions || {}
+  const shippingOptions =
+    Array.isArray(raw?.shippingOptions) && raw.shippingOptions.length
+      ? raw.shippingOptions
+      : DEFAULT_SHIPPING_OPTIONS.map((o) => ({ ...o }))
 
   return {
     id: String(raw?.id || raw?.sku || `sp-${idx}`),
@@ -97,18 +133,36 @@ export function normalizeProduct(raw, idx = 0) {
     name: String(raw?.name || 'สินค้าไม่มีชื่อ'),
     category: mapped.id,
     categoryLabel: mapped.label,
+    categoryPath: String(raw?.categoryPath || '').trim(),
     price,
     originalPrice: orig > price ? orig : null,
     costPrice,
     stock: Math.max(0, parseInt(raw?.stock ?? 10, 10) || 0),
     sold: Math.max(0, parseInt(raw?.sold ?? 0, 10) || 0),
     tag: raw?.sold > 0 ? `ขายแล้ว ${Number(raw.sold).toLocaleString('th-TH')}` : 'พร้อมส่ง',
-    image: images[0] || '',
-    imageUrl: images[0] || '',
+    image: coverImage,
+    imageUrl: coverImage,
+    coverImage,
+    imageRatio: raw?.imageRatio === '3:4' ? '3:4' : '1:1',
     images,
+    videoUrl: String(raw?.videoUrl || '').trim(),
+    variationName: String(raw?.variationName || 'สี').trim(),
     models,
     sizes,
     specifications: Array.isArray(raw?.specifications) ? raw.specifications : [],
+    sizeChartUrl: String(raw?.sizeChartUrl || '').trim(),
+    minOrderQty: Math.max(1, parseInt(raw?.minOrderQty ?? 1, 10) || 1),
+    maxOrderQty: raw?.maxOrderQty ? Math.max(1, parseInt(raw.maxOrderQty, 10) || 0) : null,
+    wholesaleTiers: Array.isArray(raw?.wholesaleTiers) ? raw.wholesaleTiers : [],
+    weightKg: raw?.weightKg !== undefined && raw?.weightKg !== '' ? Number(raw.weightKg) || 0 : 0.2,
+    parcelDimensions: {
+      width: Number(parcel.width) || 0,
+      length: Number(parcel.length) || 0,
+      height: Number(parcel.height) || 0,
+    },
+    shippingOptions,
+    rackLocation: String(raw?.rackLocation || '').trim(),
+    rackNote: String(raw?.rackNote || '').trim(),
     description: String(raw?.description || '').trim() || 'สินค้าพร้อมส่งจากคลัง Whatever Glitters',
     sourceUrl: raw?.sourceUrl || '',
     source: raw?.source || 'manual',

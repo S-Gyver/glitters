@@ -4,16 +4,43 @@ import {
   Download,
   ExternalLink,
   ImagePlus,
+  Package,
   Pencil,
   Plus,
   RefreshCw,
   Search,
   Star,
   Trash2,
+  Truck,
   Video,
   X,
 } from 'lucide-react'
-import { CATEGORIES, exportProductsToCsv, formatTHB } from '../../lib/supabaseStore'
+import {
+  CATEGORIES,
+  DEFAULT_SHIPPING_OPTIONS,
+  DEFAULT_SPEC_TEMPLATES,
+  exportProductsToCsv,
+  formatTHB,
+} from '../../lib/supabaseStore'
+
+const MODAL_TABS = [
+  { id: 'basic', label: 'ข้อมูลทั่วไป' },
+  { id: 'attributes', label: 'คุณลักษณะของสินค้า' },
+  { id: 'description', label: 'รายละเอียด' },
+  { id: 'sales', label: 'ข้อมูลการขาย' },
+  { id: 'shipping', label: 'การจัดส่ง' },
+]
+
+function buildInitialSpecs(existingSpecs = []) {
+  const map = new Map()
+  DEFAULT_SPEC_TEMPLATES.forEach((label) => map.set(label, ''))
+  ;(Array.isArray(existingSpecs) ? existingSpecs : []).forEach((s) => {
+    const lbl = String(s?.label || '').trim()
+    const val = String(s?.value || '').trim()
+    if (lbl) map.set(lbl, val)
+  })
+  return Array.from(map.entries()).map(([label, value]) => ({ label, value }))
+}
 
 export default function AdminProductsTab({
   products,
@@ -29,88 +56,161 @@ export default function AdminProductsTab({
   const [catFilter, setCatFilter] = useState('all')
   const [onlyLowStock, setOnlyLowStock] = useState(false)
   const [modalOpen, setModalOpen] = useState(false)
+  const [modalTab, setModalTab] = useState('basic')
   const [editing, setEditing] = useState(null)
 
-  // Rich Product Form fields
+  // 1. Basic Info
   const [fName, setFName] = useState('')
   const [fSku, setFSku] = useState('')
   const [fCat, setFCat] = useState('dress')
+  const [fCatPath, setFCatPath] = useState('')
+  const [fImageRatio, setFImageRatio] = useState('1:1')
+  const [fImages, setFImages] = useState([])
+  const [fNewImageUrl, setFNewImageUrl] = useState('')
+  const [fVideoUrl, setFVideoUrl] = useState('')
+  const [fSourceUrl, setFSourceUrl] = useState('')
+  const [fRackLocation, setFRackLocation] = useState('')
+  const [fRackNote, setFRackNote] = useState('')
+
+  // 2. Attributes / Specifications
+  const [fSpecs, setFSpecs] = useState([])
+
+  // 3. Description
+  const [fDesc, setFDesc] = useState('')
+
+  // 4. Sales Info
+  const [fVariationName, setFVariationName] = useState('สี')
   const [fCost, setFCost] = useState('0')
   const [fPrice, setFPrice] = useState('590')
   const [fOrig, setFOrig] = useState('')
   const [fStock, setFStock] = useState('20')
-  const [fImages, setFImages] = useState([])
-  const [fNewImageUrl, setFNewImageUrl] = useState('')
-  const [fModels, setFModels] = useState([]) // [{ name, costPrice, price, stock, imageUrl }]
-  const [fSpecs, setFSpecs] = useState([]) // [{ label, value }]
-  const [fVideoUrl, setFVideoUrl] = useState('')
-  const [fSourceUrl, setFSourceUrl] = useState('')
-  const [fDesc, setFDesc] = useState('')
+  const [fModels, setFModels] = useState([])
+  const [bulkPrice, setBulkPrice] = useState('')
+  const [bulkOrig, setBulkOrig] = useState('')
+  const [bulkStock, setBulkStock] = useState('')
+  const [bulkSkuPrefix, setBulkSkuPrefix] = useState('')
+  const [fSizeChartUrl, setFSizeChartUrl] = useState('')
+  const [fMinOrderQty, setFMinOrderQty] = useState('1')
+  const [fMaxOrderQty, setFMaxOrderQty] = useState('')
+  const [fWholesale, setFWholesale] = useState([])
+
+  // 5. Shipping
+  const [fWeightKg, setFWeightKg] = useState('0.2')
+  const [fDimW, setFDimW] = useState('15')
+  const [fDimL, setFDimL] = useState('15')
+  const [fDimH, setFDimH] = useState('5')
+  const [fShipping, setFShipping] = useState(DEFAULT_SHIPPING_OPTIONS.map((o) => ({ ...o })))
+
   const [saving, setSaving] = useState(false)
 
   const openAdd = () => {
     setEditing(null)
+    setModalTab('basic')
     setFName('')
     setFSku(`WG_${Date.now().toString(36).toUpperCase()}`)
     setFCat('dress')
+    setFCatPath('')
+    setFImageRatio('1:1')
+    setFImages([])
+    setFNewImageUrl('')
+    setFVideoUrl('')
+    setFSourceUrl('')
+    setFRackLocation('A-01')
+    setFRackNote('')
+    setFSpecs(buildInitialSpecs([]))
+    setFDesc('')
+    setFVariationName('สี')
     setFCost('0')
     setFPrice('590')
     setFOrig('790')
     setFStock('20')
-    setFImages([])
-    setFNewImageUrl('')
     setFModels([
-      { name: 'S', costPrice: 0, price: 590, stock: 10, imageUrl: '' },
-      { name: 'M', costPrice: 0, price: 590, stock: 10, imageUrl: '' },
+      { name: 'S', imageUrl: '', originalPrice: 790, price: 590, costPrice: 0, stock: 10, sku: '', gtin: '' },
+      { name: 'M', imageUrl: '', originalPrice: 790, price: 590, costPrice: 0, stock: 10, sku: '', gtin: '' },
     ])
-    setFSpecs([
-      { label: 'วัสดุ', value: '' },
-      { label: 'ส่งจาก', value: 'ประเทศไทย' },
-    ])
-    setFVideoUrl('')
-    setFSourceUrl('')
-    setFDesc('')
+    setBulkPrice('')
+    setBulkOrig('')
+    setBulkStock('')
+    setBulkSkuPrefix('')
+    setFSizeChartUrl('')
+    setFMinOrderQty('1')
+    setFMaxOrderQty('')
+    setFWholesale([])
+    setFWeightKg('0.2')
+    setFDimW('15')
+    setFDimL('15')
+    setFDimH('5')
+    setFShipping(DEFAULT_SHIPPING_OPTIONS.map((o) => ({ ...o })))
     setModalOpen(true)
   }
 
   const openEdit = (p) => {
     setEditing(p)
+    setModalTab('basic')
     setFName(p.name || '')
     setFSku(p.sku || p.id || '')
     setFCat(p.category || 'dress')
+    setFCatPath(p.categoryPath || '')
+    setFImageRatio(p.imageRatio === '3:4' ? '3:4' : '1:1')
+    setFImages(Array.isArray(p.images) && p.images.length ? [...p.images] : p.image ? [p.image] : [])
+    setFNewImageUrl('')
+    setFVideoUrl(p.videoUrl || '')
+    setFSourceUrl(p.sourceUrl || '')
+    setFRackLocation(p.rackLocation || '')
+    setFRackNote(p.rackNote || '')
+    setFSpecs(buildInitialSpecs(p.specifications))
+    setFDesc(p.description || '')
+    setFVariationName(p.variationName || 'สี')
     setFCost(String(p.costPrice ?? p.price ?? 0))
     setFPrice(String(p.price ?? 0))
     setFOrig(p.originalPrice ? String(p.originalPrice) : '')
     setFStock(String(p.stock ?? 0))
-    setFImages(Array.isArray(p.images) && p.images.length ? [...p.images] : p.image ? [p.image] : [])
-    setFNewImageUrl('')
     if (Array.isArray(p.models) && p.models.length > 0) {
       setFModels(
         p.models.map((m) => ({
           name: m.name || 'มาตรฐาน',
-          costPrice: Number(m.costPrice ?? p.costPrice ?? m.price ?? 0),
-          price: Number(m.price ?? p.price ?? 0),
-          stock: Number(m.stock ?? 0),
           imageUrl: m.imageUrl || m.image_url || '',
+          originalPrice: Number(m.originalPrice ?? p.originalPrice ?? 0),
+          price: Number(m.price ?? p.price ?? 0),
+          costPrice: Number(m.costPrice ?? p.costPrice ?? 0),
+          stock: Number(m.stock ?? 0),
+          sku: m.sku || '',
+          gtin: m.gtin || '',
         })),
       )
     } else if (Array.isArray(p.sizes) && p.sizes.length > 0) {
       setFModels(
         p.sizes.map((s) => ({
           name: s,
-          costPrice: Number(p.costPrice ?? p.price ?? 0),
-          price: Number(p.price ?? 0),
-          stock: Math.max(0, Math.round((p.stock || 0) / p.sizes.length)),
           imageUrl: '',
+          originalPrice: Number(p.originalPrice || 0),
+          price: Number(p.price || 0),
+          costPrice: Number(p.costPrice || 0),
+          stock: Math.max(0, Math.round((p.stock || 0) / p.sizes.length)),
+          sku: '',
+          gtin: '',
         })),
       )
     } else {
       setFModels([])
     }
-    setFVideoUrl(p.videoUrl || '')
-    setFSpecs(Array.isArray(p.specifications) ? p.specifications.map((s) => ({ label: s.label || '', value: s.value || '' })) : [])
-    setFSourceUrl(p.sourceUrl || '')
-    setFDesc(p.description || '')
+    setBulkPrice('')
+    setBulkOrig('')
+    setBulkStock('')
+    setBulkSkuPrefix('')
+    setFSizeChartUrl(p.sizeChartUrl || '')
+    setFMinOrderQty(String(p.minOrderQty || 1))
+    setFMaxOrderQty(p.maxOrderQty ? String(p.maxOrderQty) : '')
+    setFWholesale(Array.isArray(p.wholesaleTiers) ? p.wholesaleTiers.map((t) => ({ ...t })) : [])
+    setFWeightKg(String(p.weightKg ?? 0.2))
+    setFDimW(String(p.parcelDimensions?.width ?? 15))
+    setFDimL(String(p.parcelDimensions?.length ?? 15))
+    setFDimH(String(p.parcelDimensions?.height ?? 5))
+    setFShipping(
+      Array.isArray(p.shippingOptions) && p.shippingOptions.length
+        ? p.shippingOptions.map((o) => ({ ...o }))
+        : DEFAULT_SHIPPING_OPTIONS.map((o) => ({ ...o })),
+    )
     setModalOpen(true)
   }
 
@@ -161,21 +261,25 @@ export default function AdminProductsTab({
       ...prev,
       {
         name: `ตัวเลือก ${prev.length + 1}`,
-        costPrice: Number(fCost) || 0,
-        price: Number(fPrice) || 0,
-        stock: 10,
         imageUrl: fImages[0] || '',
+        originalPrice: Number(fOrig) || 0,
+        price: Number(fPrice) || 0,
+        costPrice: Number(fCost) || 0,
+        stock: 10,
+        sku: '',
+        gtin: '',
       },
     ])
   }
 
   const handleUpdateModelRow = (idx, field, val) => {
+    const textFields = ['name', 'imageUrl', 'sku', 'gtin']
     setFModels((prev) =>
       prev.map((m, i) =>
         i === idx
           ? {
               ...m,
-              [field]: field === 'name' || field === 'imageUrl' ? val : Math.max(0, Number(val) || 0),
+              [field]: textFields.includes(field) ? val : Math.max(0, Number(val) || 0),
             }
           : m,
       ),
@@ -186,6 +290,18 @@ export default function AdminProductsTab({
     setFModels((prev) => prev.filter((_, i) => i !== idx))
   }
 
+  const handleApplyBulkModels = () => {
+    setFModels((prev) =>
+      prev.map((m, idx) => ({
+        ...m,
+        ...(bulkOrig !== '' ? { originalPrice: Math.max(0, Number(bulkOrig) || 0) } : {}),
+        ...(bulkPrice !== '' ? { price: Math.max(0, Number(bulkPrice) || 0) } : {}),
+        ...(bulkStock !== '' ? { stock: Math.max(0, Number(bulkStock) || 0) } : {}),
+        ...(bulkSkuPrefix.trim() ? { sku: `${bulkSkuPrefix.trim()}-${String(idx + 1).padStart(2, '0')}` } : {}),
+      })),
+    )
+  }
+
   const handleSave = async (e) => {
     e.preventDefault()
     if (!fName.trim() || saving) return
@@ -194,10 +310,13 @@ export default function AdminProductsTab({
       const cleanModels = fModels
         .map((m) => ({
           name: String(m.name || '').trim(),
-          costPrice: Math.max(0, Number(m.costPrice) || 0),
-          price: Math.max(0, Number(m.price) || 0),
-          stock: Math.max(0, Number(m.stock) || 0),
           imageUrl: String(m.imageUrl || '').trim(),
+          originalPrice: Math.max(0, Number(m.originalPrice) || 0),
+          price: Math.max(0, Number(m.price) || 0),
+          costPrice: Math.max(0, Number(m.costPrice) || 0),
+          stock: Math.max(0, Number(m.stock) || 0),
+          sku: String(m.sku || '').trim(),
+          gtin: String(m.gtin || '').trim(),
         }))
         .filter((m) => m.name)
 
@@ -206,31 +325,62 @@ export default function AdminProductsTab({
           ? cleanModels.reduce((s, m) => s + m.stock, 0)
           : Math.max(0, Number(fStock) || 0)
 
-      const minModelPrice =
-        cleanModels.length > 0
-          ? Math.min(...cleanModels.map((m) => m.price).filter((n) => n > 0))
-          : 0
-      const basePrice = Math.max(0, Number(fPrice) || (Number.isFinite(minModelPrice) ? minModelPrice : 0))
+      const positivePrices = cleanModels.map((m) => m.price).filter((n) => n > 0)
+      const minModelPrice = positivePrices.length ? Math.min(...positivePrices) : 0
+      const basePrice = Math.max(0, Number(fPrice) || minModelPrice)
+
+      const positiveOrigs = cleanModels.map((m) => m.originalPrice).filter((n) => n > 0)
+      const maxModelOrig = positiveOrigs.length ? Math.max(...positiveOrigs) : 0
+      const resolvedOrig = Math.max(Number(fOrig) || 0, maxModelOrig)
 
       const payload = {
         id: editing?.id || fSku.trim() || `wg-${Date.now().toString(36)}`,
         sku: fSku.trim() || editing?.sku || `WG_${Date.now().toString(36).toUpperCase()}`,
         name: fName.trim(),
         category: fCat,
-        costPrice: Math.max(0, Number(fCost) || 0),
-        price: basePrice,
-        originalPrice: Number(fOrig) > basePrice ? Number(fOrig) : null,
-        stock: totalStock,
-        models: cleanModels,
-        sizes: cleanModels.length ? cleanModels.map((m) => m.name) : ['Freesize'],
-        specifications: fSpecs
-          .map((s) => ({ label: String(s.label || '').trim(), value: String(s.value || '').trim() }))
-          .filter((s) => s.label && s.value),
+        categoryPath: fCatPath.trim(),
+        imageRatio: fImageRatio,
+        coverImage: fImages[0] || '',
         imageUrl: fImages[0] || '',
         images: fImages,
         videoUrl: fVideoUrl.trim(),
         sourceUrl: fSourceUrl.trim(),
+        rackLocation: fRackLocation.trim(),
+        rackNote: fRackNote.trim(),
+        specifications: fSpecs
+          .map((s) => ({ label: String(s.label || '').trim(), value: String(s.value || '').trim() }))
+          .filter((s) => s.label && s.value),
         description: fDesc.trim(),
+        variationName: fVariationName.trim() || 'สี',
+        costPrice: Math.max(0, Number(fCost) || 0),
+        price: basePrice,
+        originalPrice: resolvedOrig > basePrice ? resolvedOrig : null,
+        stock: totalStock,
+        models: cleanModels,
+        sizes: cleanModels.length ? cleanModels.map((m) => m.name) : ['Freesize'],
+        sizeChartUrl: fSizeChartUrl.trim(),
+        minOrderQty: Math.max(1, parseInt(fMinOrderQty, 10) || 1),
+        maxOrderQty: fMaxOrderQty ? Math.max(1, parseInt(fMaxOrderQty, 10) || 0) : null,
+        wholesaleTiers: fWholesale
+          .map((t) => ({
+            minQty: Math.max(2, parseInt(t.minQty, 10) || 2),
+            maxQty: t.maxQty ? Math.max(2, parseInt(t.maxQty, 10) || 0) : null,
+            unitPrice: Math.max(0, Number(t.unitPrice) || 0),
+          }))
+          .filter((t) => t.unitPrice > 0),
+        weightKg: Math.max(0, Number(fWeightKg) || 0),
+        parcelDimensions: {
+          width: Math.max(0, Number(fDimW) || 0),
+          length: Math.max(0, Number(fDimL) || 0),
+          height: Math.max(0, Number(fDimH) || 0),
+        },
+        shippingOptions: fShipping.map((o) => ({
+          id: o.id,
+          group: o.group,
+          name: o.name,
+          fee: Math.max(0, Number(o.fee) || 0),
+          enabled: Boolean(o.enabled),
+        })),
         updatedAt: new Date().toISOString(),
       }
       if (editing) await onEditProduct(editing.id, payload)
@@ -250,12 +400,15 @@ export default function AdminProductsTab({
         return (
           p.name.toLowerCase().includes(q) ||
           p.sku.toLowerCase().includes(q) ||
-          p.categoryLabel.toLowerCase().includes(q)
+          p.categoryLabel.toLowerCase().includes(q) ||
+          (p.models || []).some((m) => String(m.sku || '').toLowerCase().includes(q))
         )
       }
       return true
     })
   }, [products, catFilter, onlyLowStock, lowStockLimit, query])
+
+  const filledSpecCount = fSpecs.filter((s) => s.label.trim() && s.value.trim()).length
 
   return (
     <div className="space-y-4">
@@ -268,7 +421,7 @@ export default function AdminProductsTab({
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาชื่อสินค้า / SKU..."
+              placeholder="ค้นหาชื่อสินค้า / เลข SKU..."
               className="w-60 rounded-md border border-outline-variant bg-surface-container-low py-2 pl-9 pr-3 text-xs text-on-surface outline-none focus:border-primary"
             />
           </div>
@@ -363,9 +516,14 @@ export default function AdminProductsTab({
                           </div>
                           <div className="min-w-0 max-w-[260px]">
                             <div className="truncate font-semibold text-on-surface">{p.name}</div>
-                            <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-on-surface-variant">
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-on-surface-variant">
                               <span>{p.sku || p.id}</span>
-                              {p.source === 'shopee_assistant' && (
+                              {p.rackLocation && (
+                                <span className="rounded bg-surface-container-high px-1.5 py-0.5 font-sans font-semibold text-on-surface">
+                                  📍 {p.rackLocation}
+                                </span>
+                              )}
+                              {(p.source === 'shopee_assistant' || p.source === 'shopee_seller') && (
                                 <span className="rounded bg-secondary-container px-1.5 py-0.5 font-sans font-semibold text-on-secondary-container">
                                   Shopee
                                 </span>
@@ -441,7 +599,7 @@ export default function AdminProductsTab({
                           <button
                             type="button"
                             onClick={() => openEdit(p)}
-                            title="แก้ไขรายละเอียด / รูป / ตัวเลือก"
+                            title="แก้ไขรายละเอียด / รูป / ตัวเลือก / การจัดส่ง"
                             className="cursor-pointer rounded border border-outline-variant p-1.5 text-on-surface-variant hover:border-primary hover:text-on-surface"
                           >
                             <Pencil className="h-3.5 w-3.5" />
@@ -465,17 +623,18 @@ export default function AdminProductsTab({
         </div>
       </div>
 
-      {/* Rich Shopee-Grade Add / Edit Modal */}
+      {/* Shopee Seller Centre 5-Tab Product Editor Modal */}
       {modalOpen && (
-        <div onClick={() => setModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-primary/65 p-3 backdrop-blur-xs sm:p-4">
-          <div onClick={(e) => e.stopPropagation()} className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest shadow-2xl">
+        <div onClick={() => setModalOpen(false)} className="fixed inset-0 z-50 flex items-center justify-center bg-primary/65 p-2 backdrop-blur-xs sm:p-4">
+          <div onClick={(e) => e.stopPropagation()} className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest shadow-2xl">
+            {/* Header */}
             <div className="flex shrink-0 items-center justify-between border-b border-outline-variant px-6 py-4">
               <div>
                 <h3 className="font-headline text-base font-semibold text-on-surface">
-                  {editing ? 'แก้ไขข้อมูลสินค้าแบบละเอียด' : 'เพิ่มสินค้าใหม่เข้าคลัง'}
+                  {editing ? 'แก้ไขข้อมูลสินค้า (มาตรฐาน Shopee Seller)' : 'เพิ่มสินค้าใหม่เข้าคลัง'}
                 </h3>
                 <p className="text-[11px] text-on-surface-variant">
-                  จัดการรูปภาพหลายมุม, ตัวเลือกสี/ไซส์แยกสต็อก, วิดีโอ และรายละเอียดสินค้า
+                  ครบทุกหมวด: ข้อมูลทั่วไป · คุณลักษณะ · รายละเอียด · ข้อมูลการขาย/SKU · การจัดส่ง
                 </p>
               </div>
               <button type="button" onClick={() => setModalOpen(false)} className="cursor-pointer rounded-full border border-outline-variant p-1.5 hover:border-primary">
@@ -483,253 +642,567 @@ export default function AdminProductsTab({
               </button>
             </div>
 
+            {/* Shopee-style 5-Tab Bar */}
+            <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-outline-variant bg-surface-container-low px-4 pt-2">
+              {MODAL_TABS.map((t) => {
+                const active = modalTab === t.id
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setModalTab(t.id)}
+                    className={`cursor-pointer whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
+                      active
+                        ? 'border-secondary text-on-surface'
+                        : 'border-transparent text-on-surface-variant hover:text-on-surface'
+                    }`}
+                  >
+                    {t.label}
+                    {t.id === 'attributes' && filledSpecCount > 0 && (
+                      <span className="ml-1.5 rounded-full bg-secondary-container px-1.5 py-0.5 text-[10px] text-on-secondary-container">
+                        {filledSpecCount}
+                      </span>
+                    )}
+                    {t.id === 'sales' && fModels.length > 0 && (
+                      <span className="ml-1.5 rounded-full bg-surface-container-high px-1.5 py-0.5 text-[10px]">
+                        {fModels.length}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+
             <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col">
               <div className="flex-1 space-y-5 overflow-y-auto p-6 text-xs">
-                {/* 1. Basic Info */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1 sm:col-span-2">
-                    <span className="font-semibold">ชื่อสินค้า</span>
-                    <input required value={fName} onChange={(e) => setFName(e.target.value)} className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 outline-none focus:border-primary" />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="font-semibold">รหัส SKU</span>
-                    <input value={fSku} onChange={(e) => setFSku(e.target.value)} className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-mono outline-none focus:border-primary" />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="font-semibold">หมวดหมู่</span>
-                    <select value={fCat} onChange={(e) => setFCat(e.target.value)} className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 outline-none focus:border-primary">
-                      {CATEGORIES.filter((c) => c.id !== 'all').map((c) => (
-                        <option key={c.id} value={c.id}>{c.label}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="font-semibold">ราคาทุนหลัก (฿)</span>
-                    <input type="number" min="0" value={fCost} onChange={(e) => setFCost(e.target.value)} className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-mono outline-none focus:border-primary" />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="font-semibold">ราคาขายหลัก (฿)</span>
-                    <input type="number" min="0" required value={fPrice} onChange={(e) => setFPrice(e.target.value)} className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-mono outline-none focus:border-primary" />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="font-semibold">ราคาเต็มก่อนลด (฿)</span>
-                    <input type="number" min="0" value={fOrig} onChange={(e) => setFOrig(e.target.value)} className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-mono outline-none focus:border-primary" />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="font-semibold">สต็อกรวม (คำนวณอัตโนมัติถ้ามีตัวเลือก)</span>
-                    <input
-                      type="number"
-                      min="0"
-                      value={fModels.length > 0 ? fModels.reduce((s, m) => s + (Number(m.stock) || 0), 0) : fStock}
-                      disabled={fModels.length > 0}
-                      onChange={(e) => setFStock(e.target.value)}
-                      className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-mono outline-none focus:border-primary disabled:opacity-65"
-                    />
-                  </label>
-                </div>
-
-                {/* 2. Multi-Image Gallery */}
-                <div className="space-y-2.5 rounded-lg border border-outline-variant bg-surface-container-low p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-on-surface">🖼️ แกลเลอรีรูปภาพสินค้า ({fImages.length} รูป)</span>
-                    <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-[11px] font-semibold hover:border-primary">
-                      <ImagePlus className="h-3.5 w-3.5 text-secondary" />
-                      อัปโหลดรูปจากเครื่อง (WebP)
-                      <input type="file" accept="image/*" onChange={handleUploadImageFile} className="hidden" />
-                    </label>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={fNewImageUrl}
-                      onChange={(e) => setFNewImageUrl(e.target.value)}
-                      placeholder="หรือวางลิงก์รูปภาพ (URL) แล้วกดเพิ่ม..."
-                      className="min-w-0 flex-1 rounded border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs outline-none focus:border-primary"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleAddImageUrl}
-                      className="cursor-pointer rounded bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary hover:bg-primary-container"
-                    >
-                      + เพิ่มรูป
-                    </button>
-                  </div>
-
-                  {fImages.length > 0 && (
-                    <div className="grid grid-cols-3 gap-2.5 pt-1 sm:grid-cols-5">
-                      {fImages.map((img, idx) => (
-                        <div key={`${img.slice(0, 40)}-${idx}`} className="group relative overflow-hidden rounded border border-outline-variant bg-surface-container-lowest">
-                          <img src={img} alt="" className="aspect-square w-full object-cover" />
-                          {idx === 0 && (
-                            <span className="absolute left-1 top-1 rounded bg-primary/90 px-1.5 py-0.5 text-[9px] font-bold text-gold-foil">
-                              ภาพปก
-                            </span>
-                          )}
-                          <div className="absolute inset-x-0 bottom-0 flex justify-between bg-primary/80 p-1 opacity-0 transition group-hover:opacity-100">
-                            {idx !== 0 ? (
-                              <button type="button" onClick={() => handleSetCoverImage(idx)} title="ตั้งเป็นภาพปก" className="cursor-pointer rounded bg-champagne px-1.5 py-0.5 text-[9px] font-bold text-on-champagne">
-                                <Star className="h-2.5 w-2.5" />
-                              </button>
-                            ) : <span />}
-                            <button type="button" onClick={() => handleRemoveImage(idx)} title="ลบรูป" className="cursor-pointer rounded bg-error px-1.5 py-0.5 text-[9px] font-bold text-white">
-                              ×
-                            </button>
-                          </div>
+                {/* ==================== TAB 1: ข้อมูลทั่วไป ==================== */}
+                {modalTab === 'basic' && (
+                  <div className="space-y-5">
+                    {/* ภาพสินค้า */}
+                    <div className="space-y-3 rounded-lg border border-outline-variant bg-surface-container-low p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-4">
+                          <span className="font-semibold text-on-surface">* ภาพสินค้า ({fImages.length} รูป)</span>
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px]">
+                            <input type="radio" name="imgRatio" checked={fImageRatio === '1:1'} onChange={() => setFImageRatio('1:1')} />
+                            รูปภาพขนาด 1:1
+                          </label>
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px]">
+                            <input type="radio" name="imgRatio" checked={fImageRatio === '3:4'} onChange={() => setFImageRatio('3:4')} />
+                            รูปภาพขนาด 3:4
+                          </label>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* 3. Shopee-Style Variants (Models) Table */}
-                <div className="space-y-2.5 rounded-lg border border-outline-variant bg-surface-container-low p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-on-surface">🎨 ตัวเลือกสินค้า / สี / ไซส์ ({fModels.length} ตัวเลือก)</span>
-                    <button
-                      type="button"
-                      onClick={handleAddModelRow}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded bg-primary px-2.5 py-1 text-[11px] font-semibold text-on-primary hover:bg-primary-container"
-                    >
-                      <Plus className="h-3 w-3" /> เพิ่มตัวเลือก
-                    </button>
-                  </div>
-
-                  {fModels.length === 0 ? (
-                    <p className="text-[11px] text-on-surface-variant">ยังไม่มีตัวเลือกแยก (จะใช้ราคาและสต็อกหลักด้านบน)</p>
-                  ) : (
-                    <div className="space-y-1.5">
-                      <div className="grid grid-cols-[34px_1fr_76px_76px_64px_28px] gap-2 px-1 text-[10px] font-semibold text-on-surface-variant">
-                        <span>รูป</span>
-                        <span>ชื่อตัวเลือก (สี/ไซส์)</span>
-                        <span className="text-right">ทุน (฿)</span>
-                        <span className="text-right">ขาย (฿)</span>
-                        <span className="text-right">สต็อก</span>
-                        <span />
+                        <label className="inline-flex cursor-pointer items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-[11px] font-semibold hover:border-primary">
+                          <ImagePlus className="h-3.5 w-3.5 text-secondary" />
+                          อัปโหลดรูปจากเครื่อง (WebP)
+                          <input type="file" accept="image/*" onChange={handleUploadImageFile} className="hidden" />
+                        </label>
                       </div>
-                      {fModels.map((m, idx) => (
-                        <div key={idx} className="grid grid-cols-[34px_1fr_76px_76px_64px_28px] items-center gap-2">
-                          <div className="h-8 w-8 overflow-hidden rounded border border-outline-variant bg-surface-container-lowest">
-                            {m.imageUrl ? (
-                              <img src={m.imageUrl} alt={m.name} className="h-full w-full object-cover" />
-                            ) : (
-                              <div className="flex h-full w-full items-center justify-center text-[9px] text-on-surface-variant">-</div>
-                            )}
-                          </div>
-                          <input
-                            type="text"
-                            value={m.name}
-                            onChange={(e) => handleUpdateModelRow(idx, 'name', e.target.value)}
-                            placeholder="เช่น สีดำ, ไซส์ M"
-                            className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-xs outline-none focus:border-primary"
-                          />
-                          <input
-                            type="number"
-                            min="0"
-                            value={m.costPrice}
-                            onChange={(e) => handleUpdateModelRow(idx, 'costPrice', e.target.value)}
-                            className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-right font-mono text-xs outline-none focus:border-primary"
-                          />
-                          <input
-                            type="number"
-                            min="0"
-                            value={m.price}
-                            onChange={(e) => handleUpdateModelRow(idx, 'price', e.target.value)}
-                            className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-right font-mono text-xs font-semibold outline-none focus:border-primary"
-                          />
-                          <input
-                            type="number"
-                            min="0"
-                            value={m.stock}
-                            onChange={(e) => handleUpdateModelRow(idx, 'stock', e.target.value)}
-                            className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-right font-mono text-xs outline-none focus:border-primary"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveModelRow(idx)}
-                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-outline-variant text-error hover:bg-error-container"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
 
-                {/* 4. Specifications (ข้อมูลจำเพาะของสินค้า) */}
-                <div className="space-y-2.5 rounded-lg border border-outline-variant bg-surface-container-low p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-on-surface">📋 ข้อมูลจำเพาะของสินค้า ({fSpecs.length} รายการ)</span>
-                    <button
-                      type="button"
-                      onClick={() => setFSpecs((prev) => [...prev, { label: '', value: '' }])}
-                      className="inline-flex cursor-pointer items-center gap-1 rounded bg-primary px-2.5 py-1 text-[11px] font-semibold text-on-primary hover:bg-primary-container"
-                    >
-                      <Plus className="h-3 w-3" /> เพิ่มข้อมูลจำเพาะ
-                    </button>
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={fNewImageUrl}
+                          onChange={(e) => setFNewImageUrl(e.target.value)}
+                          placeholder="หรือวางลิงก์รูปภาพ (URL) แล้วกดเพิ่ม..."
+                          className="min-w-0 flex-1 rounded border border-outline-variant bg-surface-container-lowest px-3 py-1.5 text-xs outline-none focus:border-primary"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleAddImageUrl}
+                          className="cursor-pointer rounded bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary hover:bg-primary-container"
+                        >
+                          + เพิ่มรูป
+                        </button>
+                      </div>
+
+                      {fImages.length > 0 && (
+                        <div className="grid grid-cols-3 gap-2.5 pt-1 sm:grid-cols-6">
+                          {fImages.map((img, idx) => (
+                            <div key={`${img.slice(0, 40)}-${idx}`} className="group relative overflow-hidden rounded border border-outline-variant bg-surface-container-lowest">
+                              <img
+                                src={img}
+                                alt=""
+                                className={`w-full object-cover ${fImageRatio === '3:4' ? 'aspect-[3/4]' : 'aspect-square'}`}
+                              />
+                              {idx === 0 && (
+                                <span className="absolute left-1 top-1 rounded bg-primary/90 px-1.5 py-0.5 text-[9px] font-bold text-gold-foil">
+                                  Cover
+                                </span>
+                              )}
+                              <div className="absolute inset-x-0 bottom-0 flex justify-between bg-primary/80 p-1 opacity-0 transition group-hover:opacity-100">
+                                {idx !== 0 ? (
+                                  <button type="button" onClick={() => handleSetCoverImage(idx)} title="ตั้งเป็น Product Cover" className="cursor-pointer rounded bg-champagne px-1.5 py-0.5 text-[9px] font-bold text-on-champagne">
+                                    <Star className="h-2.5 w-2.5" />
+                                  </button>
+                                ) : <span />}
+                                <button type="button" onClick={() => handleRemoveImage(idx)} title="ลบรูป" className="cursor-pointer rounded bg-error px-1.5 py-0.5 text-[9px] font-bold text-white">
+                                  ×
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Product Cover + Video */}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="flex items-center gap-3 rounded-lg border border-outline-variant bg-surface-container-low p-3">
+                        <div className="h-16 w-16 shrink-0 overflow-hidden rounded border border-outline-variant bg-surface-container-lowest">
+                          {fImages[0] ? (
+                            <img src={fImages[0]} alt="Product Cover" className="h-full w-full object-cover" />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-[10px] text-on-surface-variant">ไม่มีภาพ</div>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-on-surface-variant">
+                          <div className="font-semibold text-on-surface">* Product Cover</div>
+                          <p className="mt-0.5">ใช้รูปแรกของแกลเลอรีเป็นภาพปกสินค้า (กดรูปดาว ⭐ บนรูปอื่นเพื่อเปลี่ยนภาพปก)</p>
+                        </div>
+                      </div>
+
+                      <label className="flex flex-col justify-center gap-1 rounded-lg border border-outline-variant bg-surface-container-low p-3">
+                        <span className="inline-flex items-center gap-1 font-semibold text-on-surface">
+                          <Video className="h-3.5 w-3.5 text-secondary" /> วิดีโอสินค้า (MP4 / URL)
+                        </span>
+                        <input
+                          value={fVideoUrl}
+                          onChange={(e) => setFVideoUrl(e.target.value)}
+                          placeholder="https://... (ความยาวแนะนำ 10-60 วินาที)"
+                          className="rounded border border-outline-variant bg-surface-container-lowest px-3 py-1.5 outline-none focus:border-primary"
+                        />
+                      </label>
+                    </div>
+
+                    {/* ชื่อสินค้า & หมวดหมู่ */}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <label className="flex flex-col gap-1 sm:col-span-2">
+                        <div className="flex justify-between">
+                          <span className="font-semibold">* ชื่อสินค้า</span>
+                          <span className="font-mono text-[10px] text-on-surface-variant">{fName.length}/120</span>
+                        </div>
+                        <input
+                          required
+                          maxLength={160}
+                          value={fName}
+                          onChange={(e) => setFName(e.target.value)}
+                          className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 outline-none focus:border-primary"
+                        />
+                      </label>
+
+                      <label className="flex flex-col gap-1">
+                        <span className="font-semibold">* หมวดหมู่ (ในเว็บ Whatever Glitters)</span>
+                        <select value={fCat} onChange={(e) => setFCat(e.target.value)} className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 outline-none focus:border-primary">
+                          {CATEGORIES.filter((c) => c.id !== 'all').map((c) => (
+                            <option key={c.id} value={c.id}>{c.label}</option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="flex flex-col gap-1">
+                        <span className="font-semibold">เส้นทางหมวดหมู่ Shopee</span>
+                        <input
+                          value={fCatPath}
+                          onChange={(e) => setFCatPath(e.target.value)}
+                          placeholder="เช่น เครื่องประดับ > ถุงมือ > อื่นๆ"
+                          className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 outline-none focus:border-primary"
+                        />
+                      </label>
+
+                      <label className="flex flex-col gap-1">
+                        <span className="font-semibold">รหัสสินค้าหลัก (Parent SKU)</span>
+                        <input value={fSku} onChange={(e) => setFSku(e.target.value)} className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-mono outline-none focus:border-primary" />
+                      </label>
+
+                      <label className="flex flex-col gap-1">
+                        <span className="inline-flex items-center gap-1 font-semibold">
+                          <ExternalLink className="h-3.5 w-3.5 text-secondary" /> ลิงก์ Shopee ต้นทาง
+                        </span>
+                        <input value={fSourceUrl} onChange={(e) => setFSourceUrl(e.target.value)} placeholder="https://shopee.co.th/..." className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 outline-none focus:border-primary" />
+                      </label>
+
+                      <label className="flex flex-col gap-1">
+                        <span className="font-semibold">📍 พิกัดชั้นวาง (Rack / Location)</span>
+                        <input value={fRackLocation} onChange={(e) => setFRackLocation(e.target.value)} placeholder="เช่น A-01" className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-mono outline-none focus:border-primary" />
+                      </label>
+
+                      <label className="flex flex-col gap-1">
+                        <span className="font-semibold">หมายเหตุจุดเก็บ / คอมเมนต์</span>
+                        <input value={fRackNote} onChange={(e) => setFRackNote(e.target.value)} placeholder="เช่น ชั้น 2 กล่องสีเขียว" className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 outline-none focus:border-primary" />
+                      </label>
+                    </div>
                   </div>
-                  {fSpecs.length === 0 ? (
-                    <p className="text-[11px] text-on-surface-variant">ยังไม่มีข้อมูลจำเพาะ (เช่น หมวดหมู่, คลัง, เพศ, วัสดุ, ส่งจาก)</p>
-                  ) : (
-                    <div className="space-y-1.5">
+                )}
+
+                {/* ==================== TAB 2: คุณลักษณะของสินค้า ==================== */}
+                {modalTab === 'attributes' && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3">
+                      <div>
+                        <div className="font-semibold text-on-surface">คุณลักษณะของสินค้า (Product Attributes)</div>
+                        <p className="text-[11px] text-on-surface-variant">
+                          กรอกข้อมูลให้ครบ เช่น แบรนด์, วัสดุ, เพศ, ประเทศต้นกำเนิด, ลวดลาย, ประเภทของหนัง, Model (กรอกแล้ว {filledSpecCount} / {fSpecs.length})
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setFSpecs((prev) => [...prev, { label: '', value: '' }])}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded bg-primary px-3 py-1.5 text-[11px] font-semibold text-on-primary hover:bg-primary-container"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> เพิ่มคุณลักษณะ
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {fSpecs.map((sp, idx) => (
-                        <div key={idx} className="grid grid-cols-[130px_1fr_28px] items-center gap-2">
-                          <input
-                            type="text"
-                            value={sp.label}
-                            onChange={(e) =>
-                              setFSpecs((prev) => prev.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))
-                            }
-                            placeholder="เช่น วัสดุ / เพศ"
-                            className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-xs font-semibold outline-none focus:border-primary"
-                          />
-                          <input
-                            type="text"
-                            value={sp.value}
-                            onChange={(e) =>
-                              setFSpecs((prev) => prev.map((x, i) => (i === idx ? { ...x, value: e.target.value } : x)))
-                            }
-                            placeholder="ค่าข้อมูล..."
-                            className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-xs outline-none focus:border-primary"
-                          />
+                        <div key={idx} className="flex items-end gap-2 rounded-lg border border-outline-variant bg-surface-container-low p-3">
+                          <div className="flex-1 space-y-1.5">
+                            <input
+                              type="text"
+                              value={sp.label}
+                              onChange={(e) =>
+                                setFSpecs((prev) => prev.map((x, i) => (i === idx ? { ...x, label: e.target.value } : x)))
+                              }
+                              placeholder="ชื่อคุณลักษณะ..."
+                              className="w-full rounded border border-outline-variant/60 bg-surface-container-lowest px-2 py-1 text-[11px] font-semibold text-on-surface outline-none focus:border-primary"
+                            />
+                            <input
+                              type="text"
+                              value={sp.value}
+                              onChange={(e) =>
+                                setFSpecs((prev) => prev.map((x, i) => (i === idx ? { ...x, value: e.target.value } : x)))
+                              }
+                              placeholder={`ระบุ ${sp.label || 'ค่าข้อมูล'}...`}
+                              className="w-full rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1.5 text-xs text-on-surface outline-none focus:border-primary"
+                            />
+                          </div>
                           <button
                             type="button"
                             onClick={() => setFSpecs((prev) => prev.filter((_, i) => i !== idx))}
-                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-outline-variant text-error hover:bg-error-container"
+                            title="ลบคุณลักษณะ"
+                            className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded border border-outline-variant text-error hover:bg-error-container"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       ))}
                     </div>
-                  )}
-                </div>
+                  </div>
+                )}
 
-                {/* 5. Video, Source URL & Full Description */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <label className="flex flex-col gap-1">
-                    <span className="inline-flex items-center gap-1 font-semibold"><Video className="h-3.5 w-3.5 text-secondary" /> ลิงก์วิดีโอสินค้า (ถ้ามี)</span>
-                    <input value={fVideoUrl} onChange={(e) => setFVideoUrl(e.target.value)} placeholder="https://..." className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 outline-none focus:border-primary" />
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="inline-flex items-center gap-1 font-semibold"><ExternalLink className="h-3.5 w-3.5 text-secondary" /> ลิงก์ Shopee ต้นทาง</span>
-                    <input value={fSourceUrl} onChange={(e) => setFSourceUrl(e.target.value)} placeholder="https://shopee.co.th/..." className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 outline-none focus:border-primary" />
-                  </label>
-                  <label className="flex flex-col gap-1 sm:col-span-2">
-                    <span className="font-semibold">รายละเอียดสินค้าทั้งหมด</span>
-                    <textarea rows="4" value={fDesc} onChange={(e) => setFDesc(e.target.value)} className="resize-y rounded border border-outline-variant bg-surface-container-low px-3 py-2 leading-relaxed outline-none focus:border-primary" />
-                  </label>
-                </div>
+                {/* ==================== TAB 3: รายละเอียด ==================== */}
+                {modalTab === 'description' && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-on-surface">* รายละเอียดสินค้า</span>
+                      <span className="font-mono text-[11px] text-on-surface-variant">{fDesc.length}/5000</span>
+                    </div>
+                    <textarea
+                      rows="14"
+                      maxLength={5000}
+                      value={fDesc}
+                      onChange={(e) => setFDesc(e.target.value)}
+                      placeholder="รายละเอียดสินค้า, สี, ขนาด, วัสดุ, วิธีดูแลรักษา..."
+                      className="w-full resize-y rounded-lg border border-outline-variant bg-surface-container-low p-4 leading-relaxed text-on-surface outline-none focus:border-primary"
+                    />
+                  </div>
+                )}
+
+                {/* ==================== TAB 4: ข้อมูลการขาย ==================== */}
+                {modalTab === 'sales' && (
+                  <div className="space-y-5">
+                    {/* ราคาหลัก & สต็อกหลัก */}
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <label className="flex flex-col gap-1">
+                        <span className="font-semibold">ราคาขาย/โปรฯ หลัก (฿)</span>
+                        <input type="number" min="0" required value={fPrice} onChange={(e) => setFPrice(e.target.value)} className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-mono font-semibold outline-none focus:border-primary" />
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span className="font-semibold">ราคาเต็มก่อนลด (฿)</span>
+                        <input type="number" min="0" value={fOrig} onChange={(e) => setFOrig(e.target.value)} className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-mono outline-none focus:border-primary" />
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span className="font-semibold">ราคาทุนหลัก (฿)</span>
+                        <input type="number" min="0" value={fCost} onChange={(e) => setFCost(e.target.value)} className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-mono outline-none focus:border-primary" />
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span className="font-semibold">คลังรวม</span>
+                        <input
+                          type="number"
+                          min="0"
+                          value={fModels.length > 0 ? fModels.reduce((s, m) => s + (Number(m.stock) || 0), 0) : fStock}
+                          disabled={fModels.length > 0}
+                          onChange={(e) => setFStock(e.target.value)}
+                          className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-mono outline-none focus:border-primary disabled:opacity-65"
+                        />
+                      </label>
+                    </div>
+
+                    {/* ตัวเลือกสินค้า (Shopee Seller Table) */}
+                    <div className="space-y-3 rounded-lg border border-outline-variant bg-surface-container-low p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-on-surface">ตัวเลือกสินค้า 1:</span>
+                          <input
+                            type="text"
+                            value={fVariationName}
+                            onChange={(e) => setFVariationName(e.target.value)}
+                            placeholder="เช่น สี / ไซส์"
+                            className="w-32 rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-xs font-semibold outline-none focus:border-primary"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleAddModelRow}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded bg-primary px-3 py-1.5 text-[11px] font-semibold text-on-primary hover:bg-primary-container"
+                        >
+                          <Plus className="h-3.5 w-3.5" /> เพิ่มตัวเลือก
+                        </button>
+                      </div>
+
+                      {/* Bulk Apply Bar (อัพเดตกับสินค้าทั้งหมด) */}
+                      {fModels.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-2 rounded-md border border-outline-variant/70 bg-surface-container-lowest p-2.5">
+                          <input type="number" min="0" value={bulkOrig} onChange={(e) => setBulkOrig(e.target.value)} placeholder="ราคาเต็ม (฿)" className="w-24 rounded border border-outline-variant px-2 py-1 font-mono text-[11px] outline-none focus:border-primary" />
+                          <input type="number" min="0" value={bulkPrice} onChange={(e) => setBulkPrice(e.target.value)} placeholder="ราคาโปรฯ (฿)" className="w-24 rounded border border-outline-variant px-2 py-1 font-mono text-[11px] outline-none focus:border-primary" />
+                          <input type="number" min="0" value={bulkStock} onChange={(e) => setBulkStock(e.target.value)} placeholder="คลัง" className="w-20 rounded border border-outline-variant px-2 py-1 font-mono text-[11px] outline-none focus:border-primary" />
+                          <input type="text" value={bulkSkuPrefix} onChange={(e) => setBulkSkuPrefix(e.target.value)} placeholder="รหัส SKU นำหน้า (เช่น glv004)" className="min-w-[140px] flex-1 rounded border border-outline-variant px-2 py-1 font-mono text-[11px] outline-none focus:border-primary" />
+                          <button
+                            type="button"
+                            onClick={handleApplyBulkModels}
+                            className="cursor-pointer rounded bg-secondary px-3 py-1 text-[11px] font-semibold text-white hover:opacity-90"
+                          >
+                            อัพเดตกับสินค้าทั้งหมด
+                          </button>
+                        </div>
+                      )}
+
+                      {fModels.length === 0 ? (
+                        <p className="text-[11px] text-on-surface-variant">ยังไม่มีตัวเลือกแยก (จะใช้ราคาและคลังหลักด้านบน)</p>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full min-w-[680px] text-left text-xs">
+                            <thead>
+                              <tr className="border-b border-outline-variant text-[10px] font-semibold text-on-surface-variant">
+                                <th className="py-2 pr-2">{fVariationName || 'ตัวเลือก'}</th>
+                                <th className="px-1.5 py-2 text-right">ราคาเต็ม (฿)</th>
+                                <th className="px-1.5 py-2 text-right">ราคาโปรฯ (฿)</th>
+                                <th className="px-1.5 py-2 text-right">ทุน (฿)</th>
+                                <th className="px-1.5 py-2 text-right">* คลัง</th>
+                                <th className="px-1.5 py-2">เลข SKU</th>
+                                <th className="px-1.5 py-2">GTIN</th>
+                                <th className="py-2 pl-1 text-right" />
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-outline-variant/40">
+                              {fModels.map((m, idx) => (
+                                <tr key={idx}>
+                                  <td className="py-2 pr-2">
+                                    <div className="flex items-center gap-2">
+                                      <div className="h-9 w-9 shrink-0 overflow-hidden rounded border border-outline-variant bg-surface-container-lowest">
+                                        {m.imageUrl ? (
+                                          <img src={m.imageUrl} alt={m.name} className="h-full w-full object-cover" />
+                                        ) : (
+                                          <div className="flex h-full w-full items-center justify-center text-[9px] text-on-surface-variant">-</div>
+                                        )}
+                                      </div>
+                                      <input
+                                        type="text"
+                                        value={m.name}
+                                        onChange={(e) => handleUpdateModelRow(idx, 'name', e.target.value)}
+                                        placeholder="เช่น ดำ, เงิน"
+                                        className="w-28 rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-xs outline-none focus:border-primary"
+                                      />
+                                    </div>
+                                  </td>
+                                  <td className="px-1.5 py-2">
+                                    <input type="number" min="0" value={m.originalPrice} onChange={(e) => handleUpdateModelRow(idx, 'originalPrice', e.target.value)} className="w-18 rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-right font-mono text-xs outline-none focus:border-primary" />
+                                  </td>
+                                  <td className="px-1.5 py-2">
+                                    <input type="number" min="0" value={m.price} onChange={(e) => handleUpdateModelRow(idx, 'price', e.target.value)} className="w-18 rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-right font-mono text-xs font-semibold outline-none focus:border-primary" />
+                                  </td>
+                                  <td className="px-1.5 py-2">
+                                    <input type="number" min="0" value={m.costPrice} onChange={(e) => handleUpdateModelRow(idx, 'costPrice', e.target.value)} className="w-18 rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-right font-mono text-xs outline-none focus:border-primary" />
+                                  </td>
+                                  <td className="px-1.5 py-2">
+                                    <input type="number" min="0" value={m.stock} onChange={(e) => handleUpdateModelRow(idx, 'stock', e.target.value)} className="w-16 rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-right font-mono text-xs outline-none focus:border-primary" />
+                                  </td>
+                                  <td className="px-1.5 py-2">
+                                    <input type="text" value={m.sku} onChange={(e) => handleUpdateModelRow(idx, 'sku', e.target.value)} placeholder="glv004-01" className="w-28 rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 font-mono text-xs outline-none focus:border-primary" />
+                                  </td>
+                                  <td className="px-1.5 py-2">
+                                    <input type="text" value={m.gtin} onChange={(e) => handleUpdateModelRow(idx, 'gtin', e.target.value)} placeholder="Input" className="w-24 rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 font-mono text-xs outline-none focus:border-primary" />
+                                  </td>
+                                  <td className="py-2 pl-1 text-right">
+                                    <button type="button" onClick={() => handleRemoveModelRow(idx)} className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-outline-variant text-error hover:bg-error-container">
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* ตารางขนาดสินค้า + จำนวนขั้นต่ำ/สูงสุด + ขายส่ง */}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <label className="flex flex-col gap-1">
+                        <span className="font-semibold">ตารางขนาดสินค้า (URL รูป/ลิงก์)</span>
+                        <input value={fSizeChartUrl} onChange={(e) => setFSizeChartUrl(e.target.value)} placeholder="https://..." className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 outline-none focus:border-primary" />
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span className="font-semibold">* จำนวนการซื้อขั้นต่ำ</span>
+                        <input type="number" min="1" value={fMinOrderQty} onChange={(e) => setFMinOrderQty(e.target.value)} className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-mono outline-none focus:border-primary" />
+                      </label>
+                      <label className="flex flex-col gap-1">
+                        <span className="font-semibold">จำนวนสินค้าสูงสุดที่ซื้อได้</span>
+                        <input type="number" min="1" value={fMaxOrderQty} onChange={(e) => setFMaxOrderQty(e.target.value)} placeholder="ไม่มี (เว้นว่าง)" className="rounded border border-outline-variant bg-surface-container-low px-3 py-2 font-mono outline-none focus:border-primary" />
+                      </label>
+                    </div>
+
+                    {/* ขายส่ง */}
+                    <div className="space-y-2 rounded-lg border border-outline-variant bg-surface-container-low p-4">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-on-surface">ขายส่ง (Wholesale Tiers)</span>
+                        <button
+                          type="button"
+                          onClick={() => setFWholesale((prev) => [...prev, { minQty: 5, maxQty: 10, unitPrice: Math.max(0, (Number(fPrice) || 0) - 10) }])}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded border border-dashed border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-[11px] font-semibold hover:border-primary"
+                        >
+                          <Plus className="h-3 w-3" /> เพิ่มช่วงราคา
+                        </button>
+                      </div>
+                      {fWholesale.length === 0 ? (
+                        <p className="text-[11px] text-on-surface-variant">ยังไม่ได้ตั้งราคาขายส่ง</p>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {fWholesale.map((tier, idx) => (
+                            <div key={idx} className="grid grid-cols-[1fr_1fr_1fr_28px] items-center gap-2">
+                              <input type="number" min="2" value={tier.minQty} onChange={(e) => setFWholesale((p) => p.map((x, i) => (i === idx ? { ...x, minQty: e.target.value } : x)))} placeholder="ขั้นต่ำ (ชิ้น)" className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 font-mono text-xs" />
+                              <input type="number" min="2" value={tier.maxQty || ''} onChange={(e) => setFWholesale((p) => p.map((x, i) => (i === idx ? { ...x, maxQty: e.target.value } : x)))} placeholder="สูงสุด (ชิ้น)" className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 font-mono text-xs" />
+                              <input type="number" min="0" value={tier.unitPrice} onChange={(e) => setFWholesale((p) => p.map((x, i) => (i === idx ? { ...x, unitPrice: e.target.value } : x)))} placeholder="ราคาต่อชิ้น (฿)" className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 font-mono text-xs" />
+                              <button type="button" onClick={() => setFWholesale((p) => p.filter((_, i) => i !== idx))} className="flex h-7 w-7 cursor-pointer items-center justify-center rounded border border-outline-variant text-error hover:bg-error-container">
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* ==================== TAB 5: การจัดส่ง ==================== */}
+                {modalTab === 'shipping' && (
+                  <div className="space-y-5">
+                    <div className="grid grid-cols-1 gap-4 rounded-lg border border-outline-variant bg-surface-container-low p-4 sm:grid-cols-2">
+                      <label className="flex flex-col gap-1">
+                        <span className="inline-flex items-center gap-1 font-semibold">
+                          <Package className="h-3.5 w-3.5 text-secondary" /> * น้ำหนักพัสดุ (kg)
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={fWeightKg}
+                            onChange={(e) => setFWeightKg(e.target.value)}
+                            className="w-full rounded border border-outline-variant bg-surface-container-lowest px-3 py-2 font-mono outline-none focus:border-primary"
+                          />
+                          <span className="font-mono text-xs text-on-surface-variant">kg</span>
+                        </div>
+                      </label>
+
+                      <div className="flex flex-col gap-1">
+                        <span className="font-semibold">ขนาดพัสดุ (กว้าง × ยาว × สูง cm)</span>
+                        <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1.5">
+                          <input type="number" min="0" value={fDimW} onChange={(e) => setFDimW(e.target.value)} placeholder="กว้าง" className="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-center font-mono outline-none focus:border-primary" />
+                          <span className="text-on-surface-variant">×</span>
+                          <input type="number" min="0" value={fDimL} onChange={(e) => setFDimL(e.target.value)} placeholder="ยาว" className="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-center font-mono outline-none focus:border-primary" />
+                          <span className="text-on-surface-variant">×</span>
+                          <input type="number" min="0" value={fDimH} onChange={(e) => setFDimH(e.target.value)} placeholder="สูง" className="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-2 text-center font-mono outline-none focus:border-primary" />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* ค่าจัดส่ง */}
+                    <div className="space-y-2.5 rounded-lg border border-outline-variant bg-surface-container-low p-4">
+                      <div className="flex items-center gap-1.5 font-semibold text-on-surface">
+                        <Truck className="h-4 w-4 text-secondary" /> ค่าจัดส่งและช่องทางการส่ง
+                      </div>
+                      <div className="divide-y divide-outline-variant/60 rounded-md border border-outline-variant bg-surface-container-lowest">
+                        {fShipping.map((opt, idx) => (
+                          <div key={opt.id || idx} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                            <div>
+                              <div className="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">{opt.group}</div>
+                              <div className="font-medium text-on-surface">{opt.name}</div>
+                            </div>
+                            <div className="flex items-center gap-3">
+                              <div className="flex items-center gap-1">
+                                <span className="text-on-surface-variant">฿</span>
+                                <input
+                                  type="number"
+                                  min="0"
+                                  value={opt.fee}
+                                  onChange={(e) =>
+                                    setFShipping((prev) =>
+                                      prev.map((x, i) => (i === idx ? { ...x, fee: Number(e.target.value) || 0 } : x)),
+                                    )
+                                  }
+                                  className="w-16 rounded border border-outline-variant bg-surface-container-low px-2 py-1 text-right font-mono text-xs outline-none focus:border-primary"
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setFShipping((prev) =>
+                                    prev.map((x, i) => (i === idx ? { ...x, enabled: !x.enabled } : x)),
+                                  )
+                                }
+                                className={`relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full transition ${
+                                  opt.enabled ? 'bg-emerald-500' : 'bg-outline-variant'
+                                }`}
+                              >
+                                <span
+                                  className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${
+                                    opt.enabled ? 'translate-x-6' : 'translate-x-1'
+                                  }`}
+                                />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
 
-              <div className="flex shrink-0 justify-end gap-2 border-t border-outline-variant bg-surface-container-low px-6 py-3.5">
-                <button type="button" onClick={() => setModalOpen(false)} className="cursor-pointer rounded border border-outline-variant bg-surface-container-lowest px-4 py-2 text-xs font-medium">
-                  ยกเลิก
-                </button>
-                <button type="submit" disabled={saving} className="metallic-gold-foil cursor-pointer rounded px-5 py-2 text-xs font-semibold disabled:opacity-50">
-                  {saving ? 'กำลังบันทึก...' : 'บันทึกลง Supabase'}
-                </button>
+              <div className="flex shrink-0 items-center justify-between border-t border-outline-variant bg-surface-container-low px-6 py-3.5">
+                <div className="flex gap-1.5">
+                  {MODAL_TABS.map((t, i) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setModalTab(t.id)}
+                      className={`h-2 w-2 cursor-pointer rounded-full transition ${
+                        modalTab === t.id ? 'w-5 bg-secondary' : 'bg-outline-variant'
+                      }`}
+                      title={`${i + 1}. ${t.label}`}
+                    />
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setModalOpen(false)} className="cursor-pointer rounded border border-outline-variant bg-surface-container-lowest px-4 py-2 text-xs font-medium">
+                    ยกเลิก
+                  </button>
+                  <button type="submit" disabled={saving} className="metallic-gold-foil cursor-pointer rounded px-5 py-2 text-xs font-semibold disabled:opacity-50">
+                    {saving ? 'กำลังบันทึก...' : 'บันทึกลง Supabase'}
+                  </button>
+                </div>
               </div>
             </form>
           </div>
