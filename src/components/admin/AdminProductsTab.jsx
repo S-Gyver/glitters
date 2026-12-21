@@ -590,7 +590,8 @@ export default function AdminProductsTab({
                     <p className="text-[11px] text-on-surface-variant">ยังไม่มีตัวเลือกแยก (จะใช้ราคาและสต็อกหลักด้านบน)</p>
                   ) : (
                     <div className="space-y-1.5">
-                      <div className="grid grid-cols-[1fr_76px_76px_64px_28px] gap-2 px-1 text-[10px] font-semibold text-on-surface-variant">
+                      <div className="grid grid-cols-[34px_1fr_76px_76px_64px_28px] gap-2 px-1 text-[10px] font-semibold text-on-surface-variant">
+                        <span>รูป</span>
                         <span>ชื่อตัวเลือก (สี/ไซส์)</span>
                         <span className="text-right">ทุน (฿)</span>
                         <span className="text-right">ขาย (฿)</span>
@@ -598,7 +599,14 @@ export default function AdminProductsTab({
                         <span />
                       </div>
                       {fModels.map((m, idx) => (
-                        <div key={idx} className="grid grid-cols-[1fr_76px_76px_64px_28px] items-center gap-2">
+                        <div key={idx} className="grid grid-cols-[34px_1fr_76px_76px_64px_28px] items-center gap-2">
+                          <div className="h-8 w-8 overflow-hidden rounded border border-outline-variant bg-surface-container-lowest">
+                            {m.imageUrl ? (
+                              <img src={m.imageUrl} alt={m.name} className="h-full w-full object-cover" />
+                            ) : (
+                              <div className="flex h-full w-full items-center justify-center text-[9px] text-on-surface-variant">-</div>
+                            )}
+                          </div>
                           <input
                             type="text"
                             value={m.name}
