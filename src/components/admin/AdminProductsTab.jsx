@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Download,
@@ -58,6 +58,30 @@ export default function AdminProductsTab({
   const [modalOpen, setModalOpen] = useState(false)
   const [modalTab, setModalTab] = useState('basic')
   const [editing, setEditing] = useState(null)
+  const scrollContainerRef = useRef(null)
+  const sectionRefs = useRef({})
+
+  const scrollToSection = (id) => {
+    setModalTab(id)
+    const target = sectionRefs.current[id]
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }
+
+  const handleModalScroll = () => {
+    const container = scrollContainerRef.current
+    if (!container) return
+    const topOffset = container.scrollTop + 40
+    let activeId = MODAL_TABS[0].id
+    for (const tab of MODAL_TABS) {
+      const el = sectionRefs.current[tab.id]
+      if (el && el.offsetTop - container.offsetTop <= topOffset) {
+        activeId = tab.id
+      }
+    }
+    setModalTab(activeId)
+  }
 
   // 1. Basic Info
   const [fName, setFName] = useState('')
@@ -642,7 +666,7 @@ export default function AdminProductsTab({
               </button>
             </div>
 
-            {/* Shopee-style 5-Tab Bar */}
+            {/* Shopee-style Sticky One-Page Anchor Nav */}
             <div className="flex shrink-0 gap-1 overflow-x-auto border-b border-outline-variant bg-surface-container-low px-4 pt-2">
               {MODAL_TABS.map((t) => {
                 const active = modalTab === t.id
@@ -650,7 +674,7 @@ export default function AdminProductsTab({
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => setModalTab(t.id)}
+                    onClick={() => scrollToSection(t.id)}
                     className={`cursor-pointer whitespace-nowrap border-b-2 px-4 py-2.5 text-xs font-semibold transition ${
                       active
                         ? 'border-secondary text-on-surface'
@@ -674,9 +698,19 @@ export default function AdminProductsTab({
             </div>
 
             <form onSubmit={handleSave} className="flex min-h-0 flex-1 flex-col">
-              <div className="flex-1 space-y-5 overflow-y-auto p-6 text-xs">
-                {/* ==================== TAB 1: ข้อมูลทั่วไป ==================== */}
-                {modalTab === 'basic' && (
+              <div
+                ref={scrollContainerRef}
+                onScroll={handleModalScroll}
+                className="flex-1 space-y-6 overflow-y-auto scroll-smooth bg-surface-container-low/50 p-5 text-xs sm:p-6"
+              >
+                {/* ==================== SECTION 1: ข้อมูลทั่วไป ==================== */}
+                <section
+                  ref={(el) => { sectionRefs.current.basic = el }}
+                  className="space-y-5 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-xs"
+                >
+                  <div className="border-b border-outline-variant/60 pb-2.5">
+                    <h4 className="font-headline text-sm font-bold text-on-surface">1. ข้อมูลทั่วไป</h4>
+                  </div>
                   <div className="space-y-5">
                     {/* ภาพสินค้า */}
                     <div className="space-y-3 rounded-lg border border-outline-variant bg-surface-container-low p-4">
@@ -833,26 +867,29 @@ export default function AdminProductsTab({
                       </label>
                     </div>
                   </div>
-                )}
+                </section>
 
-                {/* ==================== TAB 2: คุณลักษณะของสินค้า ==================== */}
-                {modalTab === 'attributes' && (
-                  <div className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-outline-variant bg-surface-container-low px-4 py-3">
-                      <div>
-                        <div className="font-semibold text-on-surface">คุณลักษณะของสินค้า (Product Attributes)</div>
-                        <p className="text-[11px] text-on-surface-variant">
-                          กรอกข้อมูลให้ครบ เช่น แบรนด์, วัสดุ, เพศ, ประเทศต้นกำเนิด, ลวดลาย, ประเภทของหนัง, Model (กรอกแล้ว {filledSpecCount} / {fSpecs.length})
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setFSpecs((prev) => [...prev, { label: '', value: '' }])}
-                        className="inline-flex cursor-pointer items-center gap-1 rounded bg-primary px-3 py-1.5 text-[11px] font-semibold text-on-primary hover:bg-primary-container"
-                      >
-                        <Plus className="h-3.5 w-3.5" /> เพิ่มคุณลักษณะ
-                      </button>
+                {/* ==================== SECTION 2: คุณลักษณะของสินค้า ==================== */}
+                <section
+                  ref={(el) => { sectionRefs.current.attributes = el }}
+                  className="space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/60 pb-2.5">
+                    <div>
+                      <h4 className="font-headline text-sm font-bold text-on-surface">2. คุณลักษณะของสินค้า</h4>
+                      <p className="text-[11px] text-on-surface-variant">
+                        กรอกแล้ว {filledSpecCount} / {fSpecs.length} รายการ (แบรนด์, วัสดุ, เพศ, ประเทศต้นกำเนิด, ลวดลาย, ประเภทของหนัง, Model)
+                      </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setFSpecs((prev) => [...prev, { label: '', value: '' }])}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded bg-primary px-3 py-1.5 text-[11px] font-semibold text-on-primary hover:bg-primary-container"
+                    >
+                      <Plus className="h-3.5 w-3.5" /> เพิ่มคุณลักษณะ
+                    </button>
+                  </div>
+                  <div className="space-y-4">
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       {fSpecs.map((sp, idx) => (
@@ -889,28 +926,35 @@ export default function AdminProductsTab({
                       ))}
                     </div>
                   </div>
-                )}
+                </section>
 
-                {/* ==================== TAB 3: รายละเอียด ==================== */}
-                {modalTab === 'description' && (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-on-surface">* รายละเอียดสินค้า</span>
-                      <span className="font-mono text-[11px] text-on-surface-variant">{fDesc.length}/5000</span>
-                    </div>
-                    <textarea
-                      rows="14"
-                      maxLength={5000}
-                      value={fDesc}
-                      onChange={(e) => setFDesc(e.target.value)}
-                      placeholder="รายละเอียดสินค้า, สี, ขนาด, วัสดุ, วิธีดูแลรักษา..."
-                      className="w-full resize-y rounded-lg border border-outline-variant bg-surface-container-low p-4 leading-relaxed text-on-surface outline-none focus:border-primary"
-                    />
+                {/* ==================== SECTION 3: รายละเอียด ==================== */}
+                <section
+                  ref={(el) => { sectionRefs.current.description = el }}
+                  className="space-y-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-xs"
+                >
+                  <div className="flex items-center justify-between border-b border-outline-variant/60 pb-2.5">
+                    <h4 className="font-headline text-sm font-bold text-on-surface">3. รายละเอียดสินค้า</h4>
+                    <span className="font-mono text-[11px] text-on-surface-variant">{fDesc.length}/5000</span>
                   </div>
-                )}
+                  <textarea
+                    rows="8"
+                    maxLength={5000}
+                    value={fDesc}
+                    onChange={(e) => setFDesc(e.target.value)}
+                    placeholder="รายละเอียดสินค้า, สี, ขนาด, วัสดุ, วิธีดูแลรักษา..."
+                    className="w-full resize-y rounded-lg border border-outline-variant bg-surface-container-low p-4 leading-relaxed text-on-surface outline-none focus:border-primary"
+                  />
+                </section>
 
-                {/* ==================== TAB 4: ข้อมูลการขาย ==================== */}
-                {modalTab === 'sales' && (
+                {/* ==================== SECTION 4: ข้อมูลการขาย ==================== */}
+                <section
+                  ref={(el) => { sectionRefs.current.sales = el }}
+                  className="space-y-5 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-xs"
+                >
+                  <div className="border-b border-outline-variant/60 pb-2.5">
+                    <h4 className="font-headline text-sm font-bold text-on-surface">4. ข้อมูลการขาย</h4>
+                  </div>
                   <div className="space-y-5">
                     {/* ราคาหลัก & สต็อกหลัก */}
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -1093,10 +1137,16 @@ export default function AdminProductsTab({
                       )}
                     </div>
                   </div>
-                )}
+                </section>
 
-                {/* ==================== TAB 5: การจัดส่ง ==================== */}
-                {modalTab === 'shipping' && (
+                {/* ==================== SECTION 5: การจัดส่ง ==================== */}
+                <section
+                  ref={(el) => { sectionRefs.current.shipping = el }}
+                  className="space-y-5 rounded-xl border border-outline-variant bg-surface-container-lowest p-5 shadow-xs"
+                >
+                  <div className="border-b border-outline-variant/60 pb-2.5">
+                    <h4 className="font-headline text-sm font-bold text-on-surface">5. การจัดส่ง</h4>
+                  </div>
                   <div className="space-y-5">
                     <div className="grid grid-cols-1 gap-4 rounded-lg border border-outline-variant bg-surface-container-low p-4 sm:grid-cols-2">
                       <label className="flex flex-col gap-1">
@@ -1178,7 +1228,7 @@ export default function AdminProductsTab({
                       </div>
                     </div>
                   </div>
-                )}
+                </section>
               </div>
 
               <div className="flex shrink-0 items-center justify-between border-t border-outline-variant bg-surface-container-low px-6 py-3.5">
@@ -1187,7 +1237,7 @@ export default function AdminProductsTab({
                     <button
                       key={t.id}
                       type="button"
-                      onClick={() => setModalTab(t.id)}
+                      onClick={() => scrollToSection(t.id)}
                       className={`h-2 w-2 cursor-pointer rounded-full transition ${
                         modalTab === t.id ? 'w-5 bg-secondary' : 'bg-outline-variant'
                       }`}
