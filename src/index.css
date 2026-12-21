@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #1E1B18;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #33302C;
+  --color-on-primary-container: #F7EFEA;
+  --color-secondary: #785925;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #FFEEDA;
+  --color-on-secondary-container: #432C00;
+  --color-tertiary: #4C4640;
+  --color-on-tertiary: #FFFFFF;
+  --color-error: #BA1A1A;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FFDAD6;
+  --color-on-error-container: #93000A;
+  --color-background: #FBF9F6;
+  --color-on-background: #1B1C1A;
+  --color-surface: #FBF9F6;
+  --color-surface-container-lowest: #FFFFFF;
+  --color-surface-container-low: #F5F3F0;
+  --color-surface-container: #EFEEEB;
+  --color-surface-container-high: #EAE8E5;
+  --color-on-surface: #1B1C1A;
+  --color-on-surface-variant: #4C4640;
+  --color-outline: #7D766F;
+  --color-outline-variant: #CFC5BD;
+  --color-champagne: #CBA56A;
+  --color-on-champagne: #281900;
+  --color-platinum: #E5E4E2;
+  --color-silver: #B8B5B0;
+  --color-gold-foil: #F3E5AB;
+
+  --font-display: "Libre Bodoni", serif;
+  --font-headline: "Prompt", sans-serif;
+  --font-title: "Prompt", sans-serif;
+  --font-body: "Prompt", sans-serif;
+  --font-label: "Prompt", sans-serif;
+  --font-mono: "Red Hat Mono", monospace;
+}
+
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(203, 165, 106, 0.45) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(125, 118, 111, 0.35);
+    border-radius: 9999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(203, 165, 106, 0.75);
+  }
+}
+
+@keyframes glitterSweep {
+  0% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
+  35% { opacity: 0.6; }
+  65% { opacity: 0.6; }
+  100% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
+}
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.25; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+.metallic-gold-foil {
+  background: linear-gradient(125deg, #CBA56A 0%, #F3E5AB 48%, #CBA56A 100%);
+  color: #281900;
+}
+
+.metallic-silver-foil {
+  background: linear-gradient(125deg, #E5E4E2 0%, #FFFFFF 50%, #B8B5B0 100%);
+  color: #1B1C1A;
+}
+
+.glitter-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.glitter-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: glitterSweep 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.star-twinkle-1 { animation: starTwinkle 2.8s ease-in-out infinite; }
+.star-twinkle-2 { animation: starTwinkle 3.4s ease-in-out 0.9s infinite; }
+.star-twinkle-3 { animation: starTwinkle 4.1s ease-in-out 1.7s infinite; }
