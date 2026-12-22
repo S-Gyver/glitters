@@ -5,7 +5,7 @@
   --color-on-primary: #FFFFFF;
   --color-primary-container: #33302C;
   --color-on-primary-container: #F7EFEA;
-  --color-secondary: #785925;
+  --color-secondary: #8A652A;
   --color-on-secondary: #FFFFFF;
   --color-secondary-container: #FFEEDA;
   --color-on-secondary-container: #432C00;
@@ -15,22 +15,22 @@
   --color-on-error: #FFFFFF;
   --color-error-container: #FFDAD6;
   --color-on-error-container: #93000A;
-  --color-background: #FBF9F6;
+  --color-background: #F4F4F6;
   --color-on-background: #1B1C1A;
-  --color-surface: #FBF9F6;
+  --color-surface: #F4F4F6;
   --color-surface-container-lowest: #FFFFFF;
   --color-surface-container-low: #F5F3F0;
   --color-surface-container: #EFEEEB;
   --color-surface-container-high: #EAE8E5;
   --color-on-surface: #1B1C1A;
-  --color-on-surface-variant: #4C4640;
+  --color-on-surface-variant: #5A5550;
   --color-outline: #7D766F;
-  --color-outline-variant: #CFC5BD;
-  --color-champagne: #CBA56A;
-  --color-on-champagne: #281900;
-  --color-platinum: #E5E4E2;
-  --color-silver: #B8B5B0;
-  --color-gold-foil: #F3E5AB;
+  --color-outline-variant: #DCD7D0;
+  --color-champagne: #D4AF6A;
+  --color-on-champagne: #231600;
+  --color-platinum: #E5E7EB;
+  --color-silver: #BFC3CA;
+  --color-gold-foil: #F7E7B4;
 
   --font-display: "Libre Bodoni", serif;
   --font-headline: "Prompt", sans-serif;
@@ -43,7 +43,7 @@
 @layer base {
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(203, 165, 106, 0.45) transparent;
+    scrollbar-color: rgba(212, 175, 106, 0.5) transparent;
   }
   *::-webkit-scrollbar {
     width: 6px;
@@ -57,30 +57,54 @@
     border-radius: 9999px;
   }
   *::-webkit-scrollbar-thumb:hover {
-    background: rgba(203, 165, 106, 0.75);
+    background: rgba(212, 175, 106, 0.8);
   }
 }
 
 @keyframes glitterSweep {
-  0% { transform: translateX(-140%) skewX(-20deg); opacity: 0; }
-  35% { opacity: 0.6; }
-  65% { opacity: 0.6; }
-  100% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
+  0% { transform: translateX(-140%) skewX(-22deg); opacity: 0; }
+  30% { opacity: 0.7; }
+  70% { opacity: 0.7; }
+  100% { transform: translateX(240%) skewX(-22deg); opacity: 0; }
 }
 
 @keyframes starTwinkle {
-  0%, 100% { opacity: 0.25; transform: scale(0.85); }
-  50% { opacity: 1; transform: scale(1.15); }
+  0%, 100% { opacity: 0.25; transform: scale(0.75) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.2) rotate(18deg); }
+}
+
+@keyframes glitterDrift {
+  0%, 100% { background-position: 0% 0%, 100% 100%, 50% 50%; }
+  50% { background-position: 8% 12%, 92% 88%, 54% 46%; }
+}
+
+@keyframes goldPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(212, 175, 106, 0.25), 0 10px 28px -8px rgba(212, 175, 106, 0.35); }
+  50% { box-shadow: 0 0 22px 2px rgba(247, 231, 180, 0.45), 0 12px 32px -6px rgba(212, 175, 106, 0.5); }
 }
 
 .metallic-gold-foil {
-  background: linear-gradient(125deg, #CBA56A 0%, #F3E5AB 48%, #CBA56A 100%);
-  color: #281900;
+  background: linear-gradient(125deg, #B88A3E 0%, #E7C980 28%, #FFF3CA 50%, #D4AF6A 74%, #B5863A 100%);
+  color: #231600;
 }
 
 .metallic-silver-foil {
-  background: linear-gradient(125deg, #E5E4E2 0%, #FFFFFF 50%, #B8B5B0 100%);
+  background: linear-gradient(125deg, #D2D6DC 0%, #FFFFFF 46%, #BFC4CC 78%, #ECEEF2 100%);
   color: #1B1C1A;
+}
+
+.metallic-gold-text {
+  background: linear-gradient(115deg, #D4AF6A 0%, #FFF3CC 42%, #E4C37A 68%, #F8E9BD 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.metallic-silver-text {
+  background: linear-gradient(115deg, #C9CDD4 0%, #FFFFFF 50%, #B4B9C2 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .glitter-shimmer {
@@ -93,11 +117,58 @@
   position: absolute;
   inset: 0;
   width: 45%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
-  animation: glitterSweep 4.5s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: glitterSweep 4.2s ease-in-out infinite;
   pointer-events: none;
 }
 
-.star-twinkle-1 { animation: starTwinkle 2.8s ease-in-out infinite; }
-.star-twinkle-2 { animation: starTwinkle 3.4s ease-in-out 0.9s infinite; }
-.star-twinkle-3 { animation: starTwinkle 4.1s ease-in-out 1.7s infinite; }
+.glitter-hero-bg {
+  background:
+    radial-gradient(circle at 18% 22%, rgba(247, 231, 180, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 82% 28%, rgba(229, 231, 235, 0.2) 0%, transparent 42%),
+    radial-gradient(circle at 60% 85%, rgba(212, 175, 106, 0.18) 0%, transparent 48%),
+    linear-gradient(135deg, #151311 0%, #241E17 48%, #18171A 100%);
+}
+
+.glitter-stardust {
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 22%, rgba(255, 244, 204, 0.9), transparent),
+    radial-gradient(1.2px 1.2px at 26% 68%, rgba(255, 255, 255, 0.85), transparent),
+    radial-gradient(2px 2px at 42% 30%, rgba(247, 231, 180, 0.9), transparent),
+    radial-gradient(1.2px 1.2px at 58% 78%, rgba(229, 231, 235, 0.85), transparent),
+    radial-gradient(1.8px 1.8px at 74% 18%, rgba(255, 243, 202, 0.95), transparent),
+    radial-gradient(1.4px 1.4px at 88% 62%, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 34% 85%, rgba(212, 175, 106, 0.85), transparent),
+    radial-gradient(1.3px 1.3px at 66% 42%, rgba(255, 255, 255, 0.75), transparent);
+  background-size: 260px 260px, 220px 220px, 300px 300px;
+  animation: glitterDrift 12s ease-in-out infinite;
+}
+
+.glitter-banner-bg {
+  background:
+    radial-gradient(circle at 15% 50%, rgba(247, 231, 180, 0.26) 0%, transparent 48%),
+    radial-gradient(circle at 85% 30%, rgba(229, 231, 235, 0.24) 0%, transparent 44%),
+    linear-gradient(125deg, #1E1915 0%, #3A2C1D 46%, #28272B 100%);
+}
+
+.glitter-product-card {
+  background: #FFFFFF;
+  border: 1px solid #E5E3DF;
+  border-radius: 20px;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.glitter-product-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(212, 175, 106, 0.75);
+  box-shadow: 0 14px 32px -10px rgba(184, 138, 62, 0.24), 0 4px 12px -4px rgba(180, 185, 194, 0.25);
+}
+
+.gold-glow-btn {
+  animation: goldPulse 3.6s ease-in-out infinite;
+}
+
+.star-twinkle-1 { animation: starTwinkle 2.4s ease-in-out infinite; }
+.star-twinkle-2 { animation: starTwinkle 3.2s ease-in-out 0.8s infinite; }
+.star-twinkle-3 { animation: starTwinkle 3.9s ease-in-out 1.5s infinite; }
+.star-twinkle-4 { animation: starTwinkle 2.8s ease-in-out 2.1s infinite; }
