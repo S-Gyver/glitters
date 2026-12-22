@@ -6,8 +6,6 @@ import {
   Heart,
   Menu,
   MessageCircle,
-  Minus,
-  Plus,
   RefreshCw,
   Search,
   Settings,
@@ -28,111 +26,73 @@ function SparkleStar({ className = '' }) {
   )
 }
 
-function ProductCard({ product, wished, cartQty, onToggleWish, onOpen, onAdd, onAdjustQty }) {
+function ProductCard({ product, wished, onToggleWish, onOpen }) {
   const variantCount = product.models?.length || product.sizes?.length || 1
   const outOfStock = (product.stock ?? 0) <= 0
 
   return (
-    <article className="glitter-product-card group relative flex flex-col justify-between overflow-hidden p-3">
-      <div>
-        {/* Image area */}
-        <div className="relative aspect-square overflow-hidden rounded-[14px] bg-[#F7F6F4]">
-          {product.image ? (
-            <img
-              src={product.image}
-              alt={product.name}
-              loading="lazy"
-              onClick={() => onOpen(product)}
-              className="h-full w-full cursor-pointer object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-          ) : (
-            <div
-              onClick={() => onOpen(product)}
-              className="flex h-full cursor-pointer items-center justify-center text-xs text-on-surface-variant"
-            >
-              ไม่มีรูปภาพ
-            </div>
-          )}
-
-          {/* Top-left subtle badge */}
-          <span
-            className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-xs ${
-              outOfStock
-                ? 'bg-primary/75 text-platinum'
-                : 'metallic-silver-foil border border-white/80 text-[#231600] shadow-xs'
-            }`}
-          >
-            {outOfStock ? 'หมดชั่วคราว' : 'พร้อมส่ง'}
-          </span>
-
-          {/* Top-right wishlist button */}
-          <button
-            type="button"
-            onClick={() => onToggleWish(product.id)}
-            className="absolute right-2 top-2 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/70 bg-white/90 text-on-surface shadow-xs backdrop-blur-xs transition hover:scale-105 hover:border-champagne"
-            aria-label="ถูกใจ"
-          >
-            <Heart className={`h-3.5 w-3.5 ${wished ? 'fill-[#B88A3E] text-[#B88A3E]' : 'text-[#5A5550]'}`} />
-          </button>
-        </div>
-
-        {/* Info area (centered like Gromuse) */}
-        <div className="mt-3 flex flex-col items-center text-center">
-          <h3
-            onClick={() => onOpen(product)}
-            className="line-clamp-2 min-h-[2.5rem] cursor-pointer text-[13px] font-semibold leading-snug text-[#1E1B18] transition-colors group-hover:text-[#8A652A]"
-          >
-            {product.name}
-          </h3>
-          <p className="mt-1 text-[11px] text-[#7D766F]">
-            {product.categoryLabel} · {variantCount} ตัวเลือก
-          </p>
-          <div className="mt-1.5 flex items-baseline justify-center gap-1.5">
-            <span className="font-mono text-base font-bold tracking-tight text-[#1E1B18] tabular-nums">
-              {formatTHB(product.price)}
-            </span>
-            {product.originalPrice && product.originalPrice > product.price && (
-              <span className="font-mono text-[11px] text-[#9A948E] line-through tabular-nums">
-                {formatTHB(product.originalPrice)}
-              </span>
-            )}
+    <article
+      onClick={() => onOpen(product)}
+      className="glitter-product-card group relative flex cursor-pointer flex-col overflow-hidden p-3"
+    >
+      {/* Image area */}
+      <div className="relative aspect-square overflow-hidden rounded-[14px] bg-[#F7F6F4]">
+        {product.image ? (
+          <img
+            src={product.image}
+            alt={product.name}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center text-xs text-on-surface-variant">
+            ไม่มีรูปภาพ
           </div>
-        </div>
+        )}
+
+        {/* Top-left subtle badge */}
+        <span
+          className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-xs ${
+            outOfStock
+              ? 'bg-primary/75 text-platinum'
+              : 'metallic-silver-foil border border-white/80 text-[#231600] shadow-xs'
+          }`}
+        >
+          {outOfStock ? 'หมดชั่วคราว' : 'พร้อมส่ง'}
+        </span>
+
+        {/* Top-right wishlist button */}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onToggleWish(product.id)
+          }}
+          className="absolute right-2 top-2 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/70 bg-white/90 text-on-surface shadow-xs backdrop-blur-xs transition hover:scale-105 hover:border-champagne"
+          aria-label="ถูกใจ"
+        >
+          <Heart className={`h-3.5 w-3.5 ${wished ? 'fill-[#B88A3E] text-[#B88A3E]' : 'text-[#5A5550]'}`} />
+        </button>
       </div>
 
-      {/* Bottom full-width Gromuse action pill */}
-      <div className="mt-3">
-        {cartQty > 0 ? (
-          <div className="metallic-gold-foil glitter-shimmer flex h-9 w-full items-center justify-between rounded-full px-2 shadow-sm">
-            <button
-              type="button"
-              onClick={() => onAdjustQty(product, -1)}
-              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/40 text-[#231600] transition hover:bg-white/75"
-              aria-label="ลดจำนวน"
-            >
-              <Minus className="h-3.5 w-3.5" />
-            </button>
-            <span className="font-mono text-xs font-bold text-[#231600] tabular-nums">{cartQty}</span>
-            <button
-              type="button"
-              onClick={() => onAdjustQty(product, 1)}
-              className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/40 text-[#231600] transition hover:bg-white/75"
-              aria-label="เพิ่มจำนวน"
-            >
-              <Plus className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => onAdd(product)}
-            className="flex h-9 w-full cursor-pointer items-center justify-center gap-1 rounded-full border border-[#E6E3DC] bg-[#F4F3F0] text-xs font-semibold text-[#1E1B18] transition-all duration-200 hover:border-[#D4AF6A] hover:bg-gradient-to-r hover:from-[#F7E7B4] hover:via-[#FFF6D6] hover:to-[#E5E7EB]"
-            title="เพิ่มลงถุงช้อปปิ้ง"
-          >
-            <Plus className="h-4 w-4 text-[#8A652A]" />
-            <span className="hidden sm:inline">เพิ่มลงถุง</span>
-          </button>
-        )}
+      {/* Info area (centered like Gromuse) */}
+      <div className="mt-3 flex flex-col items-center pb-1 text-center">
+        <h3 className="line-clamp-2 min-h-[2.5rem] text-[13px] font-semibold leading-snug text-[#1E1B18] transition-colors group-hover:text-[#8A652A]">
+          {product.name}
+        </h3>
+        <p className="mt-1 text-[11px] text-[#7D766F]">
+          {product.categoryLabel} · {variantCount} ตัวเลือก
+        </p>
+        <div className="mt-1.5 flex items-baseline justify-center gap-1.5">
+          <span className="font-mono text-base font-bold tracking-tight text-[#1E1B18] tabular-nums">
+            {formatTHB(product.price)}
+          </span>
+          {product.originalPrice && product.originalPrice > product.price && (
+            <span className="font-mono text-[11px] text-[#9A948E] line-through tabular-nums">
+              {formatTHB(product.originalPrice)}
+            </span>
+          )}
+        </div>
       </div>
     </article>
   )
@@ -162,22 +122,6 @@ export default function StorefrontView({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const cartCount = useMemo(() => cart.reduce((s, c) => s + c.qty, 0), [cart])
-
-  const getProductCartQty = (productId) =>
-    cart.filter((c) => c.id === productId).reduce((s, c) => s + c.qty, 0)
-
-  const handleQuickAdd = (product) => {
-    onAddToCart(product.id, product.sizes?.[0] || 'Freesize', product.price)
-  }
-
-  const handleQuickAdjust = (product, delta) => {
-    const idx = cart.findIndex((c) => c.id === product.id)
-    if (idx >= 0) {
-      onUpdateCartQty(idx, delta)
-    } else if (delta > 0) {
-      handleQuickAdd(product)
-    }
-  }
 
   // Pick real showcase products for Hero & Category tiles & Promo cards
   const inStockWithImage = useMemo(
@@ -668,11 +612,8 @@ export default function StorefrontView({
                     key={p.id}
                     product={p}
                     wished={wishlist.includes(p.id)}
-                    cartQty={getProductCartQty(p.id)}
                     onToggleWish={onToggleWish}
                     onOpen={onOpenProduct}
-                    onAdd={handleQuickAdd}
-                    onAdjustQty={handleQuickAdjust}
                   />
                 ))}
               </div>
@@ -811,11 +752,8 @@ export default function StorefrontView({
                     key={p.id}
                     product={p}
                     wished={wishlist.includes(p.id)}
-                    cartQty={getProductCartQty(p.id)}
                     onToggleWish={onToggleWish}
                     onOpen={onOpenProduct}
-                    onAdd={handleQuickAdd}
-                    onAdjustQty={handleQuickAdjust}
                   />
                 ))}
               </div>
