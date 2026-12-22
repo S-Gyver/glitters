@@ -33,8 +33,15 @@ const INITIAL_VOUCHERS = [
 ]
 
 export default function App() {
-  // เปิดมาเข้าหน้า Admin Backoffice ก่อนเลย (กดสลับดูหน้าร้านได้ตลอด)
-  const [viewMode, setViewMode] = useState('admin') // 'admin' | 'store'
+  // เปิดมาเข้าหน้าร้านขายสินค้าเป็นหน้าแรก (รองรับ #admin หรือ ?admin=1 เพื่อเข้าหลังบ้านตรง)
+  const [viewMode, setViewMode] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const h = window.location.hash.toLowerCase()
+      const q = new URLSearchParams(window.location.search)
+      if (h === '#admin' || q.get('admin') === '1') return 'admin'
+    }
+    return 'store'
+  }) // 'store' | 'admin'
 
   const [products, setProducts] = useState([])
   const [orders, setOrders] = useState([])
@@ -403,10 +410,10 @@ export default function App() {
               type="button"
               onClick={() => setViewMode('admin')}
               className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-champagne bg-primary px-3.5 text-xs font-semibold text-gold-foil hover:bg-primary-container"
-              title="กลับไปหน้าหลังบ้าน Admin"
+              title="เข้าสู่หน้าหลังบ้าน Admin"
             >
               <Settings className="h-4 w-4" />
-              <span className="hidden md:inline">กลับหน้า Admin</span>
+              <span className="hidden md:inline">Admin</span>
             </button>
 
             <button
@@ -487,11 +494,11 @@ export default function App() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setViewMode('admin')}
+                  onClick={() => document.getElementById('lookbookSection')?.scrollIntoView({ behavior: 'smooth' })}
                   className="inline-flex cursor-pointer items-center gap-2 rounded-sm border border-platinum/50 bg-primary/75 px-6 py-3 text-sm font-medium text-on-primary backdrop-blur-xs hover:bg-primary"
                 >
                   <Package className="h-4 w-4 text-gold-foil" />
-                  กลับหน้า Admin ({products.length})
+                  สินค้าพร้อมส่งทั้งหมด ({products.length})
                 </button>
               </div>
             </div>
