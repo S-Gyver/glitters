@@ -10,7 +10,7 @@ import {
   saveRawCloudProducts,
   saveSettingValue,
 } from './lib/supabaseStore'
-import ProductModal from './components/ProductModal'
+import ProductDetailPage from './components/ProductDetailPage'
 import StorefrontView from './components/StorefrontView'
 import AdminLayout from './components/admin/AdminLayout'
 
@@ -276,6 +276,51 @@ export default function App() {
     showToast(`สร้างคำสั่งซื้อ #${newOrder.id} เรียบร้อยแล้ว`)
   }
 
+  const handleOpenProduct = useCallback((prod) => {
+    setActiveProduct(prod)
+    if (prod?.id && typeof window !== 'undefined') {
+      const targetHash = `#product/${encodeURIComponent(prod.id)}`
+      if (window.location.hash !== targetHash) {
+        window.history.pushState({ productId: prod.id }, '', targetHash)
+      }
+    }
+  }, [])
+
+  const handleCloseProduct = useCallback(() => {
+    setActiveProduct(null)
+    if (typeof window !== 'undefined' && window.location.hash.startsWith('#product/')) {
+      window.history.pushState({}, '', window.location.pathname + window.location.search)
+    }
+  }, [])
+
+  // Sync URL hash (#product/<id> or #admin) on initial load & browser Back/Forward
+  useEffect(() => {
+    const syncFromHash = () => {
+      const h = window.location.hash || ''
+      if (h.toLowerCase() === '#admin') {
+        setViewMode('admin')
+        return
+      }
+      if (h.startsWith('#product/')) {
+        const pid = decodeURIComponent(h.slice('#product/'.length))
+        const found = products.find((p) => String(p.id) === pid || String(p.sku) === pid)
+        if (found) {
+          setViewMode('store')
+          setActiveProduct(found)
+        }
+      } else {
+        setActiveProduct(null)
+      }
+    }
+    syncFromHash()
+    window.addEventListener('hashchange', syncFromHash)
+    window.addEventListener('popstate', syncFromHash)
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash)
+      window.removeEventListener('popstate', syncFromHash)
+    }
+  }, [products])
+
   // ===== RENDER ADMIN MODE =====
   if (viewMode === 'admin') {
     return (
@@ -308,32 +353,44 @@ export default function App() {
     )
   }
 
-  // ===== RENDER STOREFRONT MODE =====
+  // ===== RENDER STOREFRONT / PRODUCT DETAIL PAGE MODE =====
   return (
     <>
-      <StorefrontView
-        products={products}
-        loading={loading}
-        storeSettings={storeSettings}
-        wishlist={wishlist}
-        cart={cart}
-        onToggleWish={toggleWish}
-        onAddToCart={addToCart}
-        onUpdateCartQty={updateCartQty}
-        onOpenProduct={setActiveProduct}
-        onOpenCart={() => setCartOpen(true)}
-        onOpenWish={() => setWishOpen(true)}
-        onOpenChat={() => setChatOpen(true)}
-        onOpenAdmin={() => setViewMode('admin')}
-        onSyncAll={() => syncAllFromSupabase(true)}
-        onClaimPromo={handleClaimPromo}
-      />
-
-      <ProductModal
-        product={activeProduct}
-        onAddToCart={addToCart}
-        onClose={() => setActiveProduct(null)}
-      />
+      {activeProduct ? (
+        <ProductDetailPage
+          product={activeProduct}
+          allProducts={products}
+          storeSettings={storeSettings}
+          wishlist={wishlist}
+          cartCount={cartCount}
+          onBack={handleCloseProduct}
+          onSelectProduct={handleOpenProduct}
+          onAddToCart={addToCart}
+          onToggleWish={toggleWish}
+          onOpenCart={() => setCartOpen(true)}
+          onOpenWish={() => setWishOpen(true)}
+          onOpenAdmin={() => setViewMode('admin')}
+          onNotify={showToast}
+        />
+      ) : (
+        <StorefrontView
+          products={products}
+          loading={loading}
+          storeSettings={storeSettings}
+          wishlist={wishlist}
+          cart={cart}
+          onToggleWish={toggleWish}
+          onAddToCart={addToCart}
+          onUpdateCartQty={updateCartQty}
+          onOpenProduct={handleOpenProduct}
+          onOpenCart={() => setCartOpen(true)}
+          onOpenWish={() => setWishOpen(true)}
+          onOpenChat={() => setChatOpen(true)}
+          onOpenAdmin={() => setViewMode('admin')}
+          onSyncAll={() => syncAllFromSupabase(true)}
+          onClaimPromo={handleClaimPromo}
+        />
+      )}
 
       {/* Cart Drawer */}
       {cartOpen && (
