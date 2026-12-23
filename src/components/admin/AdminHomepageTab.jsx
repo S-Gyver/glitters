@@ -664,13 +664,15 @@ export default function AdminHomepageTab({
                               : 'border-[#D4AF6A]/70 hover:border-[#FFF3CA]'
                           }`}
                         >
-                          <div className="relative h-full w-full overflow-hidden rounded-[13px] bg-black/30">
+                          <div className="relative h-full w-full overflow-hidden rounded-[13px] bg-[#12100E]">
                             {resolved.image && (
                               <img
                                 src={resolved.image}
                                 alt=""
                                 draggable={false}
-                                className="pointer-events-none h-full w-full object-cover object-center"
+                                className={`pointer-events-none h-full w-full object-center ${
+                                  slot.imageFit === 'cover' ? 'object-cover' : 'object-contain'
+                                }`}
                               />
                             )}
 
@@ -1271,6 +1273,32 @@ export default function AdminHomepageTab({
                             className="w-full rounded border border-outline-variant bg-white px-2 py-1 font-mono"
                           />
                         </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block font-bold">การแสดงผลรูปในกรอบ</label>
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          { id: 'contain', label: 'พอดีภาพ (เห็นครบไม่ตัดขอบ)' },
+                          { id: 'cover', label: 'เต็มกรอบ (ขยายครอบเต็ม)' },
+                        ].map((opt) => {
+                          const active = (slot.imageFit || 'contain') === opt.id
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setSlot({ imageFit: opt.id })}
+                              className={`cursor-pointer rounded-lg border py-2 text-xs font-bold transition ${
+                                active
+                                  ? 'border-primary bg-primary text-gold-foil'
+                                  : 'border-outline-variant bg-surface-container-low text-on-surface hover:border-primary'
+                              }`}
+                            >
+                              {opt.label}
+                            </button>
+                          )
+                        })}
                       </div>
                     </div>
 

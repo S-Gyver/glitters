@@ -179,6 +179,7 @@ export default function StorefrontView({
         y: typeof slot.y === 'number' ? slot.y : defR.y,
         w: typeof slot.w === 'number' ? slot.w : defR.w,
         h: typeof slot.h === 'number' ? slot.h : defR.h,
+        imageFit: slot.imageFit === 'cover' ? 'cover' : 'contain',
       }
     })
   }, [cfg.sections.hero.featuredSlots, fallbackPool, products])
@@ -303,11 +304,13 @@ export default function StorefrontView({
                       : 'rounded-[20px] border-2 border-[#F7E7B4]/60 shadow-lg'
                   }`}
                 >
-                  <div className={`relative h-full w-full overflow-hidden ${slot.w >= 90 && slot.h >= 90 ? '' : 'rounded-[14px]'}`}>
+                  <div className={`relative h-full w-full overflow-hidden bg-[#12100E] ${slot.w >= 90 && slot.h >= 90 ? '' : 'rounded-[14px]'}`}>
                     <img
                       src={slot.image}
                       alt={slot.name}
-                      className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-105"
+                      className={`h-full w-full object-center transition duration-500 group-hover:scale-105 ${
+                        slot.imageFit === 'cover' ? 'object-cover' : 'object-contain'
+                      }`}
                     />
                     {!(slot.w >= 90 && slot.h >= 90) && (
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#151311]/90 via-[#151311]/40 to-transparent p-2.5 sm:p-3">
@@ -400,11 +403,13 @@ export default function StorefrontView({
                     onClick={() => slot.product && onOpenProduct(slot.product)}
                     className="group relative aspect-[4/5] cursor-pointer overflow-hidden rounded-[18px] border-2 border-[#D4AF6A]/65 bg-white/10 p-1 text-left"
                   >
-                    <div className="relative h-full w-full overflow-hidden rounded-[13px]">
+                    <div className="relative h-full w-full overflow-hidden rounded-[13px] bg-[#12100E]">
                       <img
                         src={slot.image}
                         alt={slot.name}
-                        className="h-full w-full object-cover object-center"
+                        className={`h-full w-full object-center ${
+                          slot.imageFit === 'cover' ? 'object-cover' : 'object-contain'
+                        }`}
                       />
                       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#151311]/90 to-transparent p-2">
                         {slot.name && <p className="line-clamp-1 text-[11px] font-semibold text-white">{slot.name}</p>}
