@@ -38,6 +38,7 @@ const PROFILE_TABS = new Set([
 const ADMIN_TABS = new Set([
   'dashboard',
   'products',
+  'labels',
   'shopee',
   'orders',
   'users',

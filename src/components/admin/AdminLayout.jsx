@@ -7,6 +7,7 @@ import {
   LogOut,
   Package,
   Plus,
+  Printer,
   RefreshCw,
   Settings,
   ShoppingBag,
@@ -17,11 +18,13 @@ import {
 } from 'lucide-react'
 import { CATEGORIES, formatTHB } from '../../lib/supabaseStore'
 import AdminProductsTab from './AdminProductsTab'
+import AdminOcpbLabelTab from './AdminOcpbLabelTab'
 import AdminShopeeSyncTab from './AdminShopeeSyncTab'
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'แดชบอร์ด', icon: LayoutDashboard },
   { id: 'products', label: 'คลังสินค้า & เพิ่มสินค้า', icon: Package },
+  { id: 'labels', label: 'พิมพ์ฉลาก สคบ.', icon: Printer },
   { id: 'shopee', label: 'นำเข้าจาก Shopee', icon: DownloadCloud },
   { id: 'orders', label: 'คำสั่งซื้อ & จัดส่ง', icon: ShoppingBag },
   { id: 'users', label: 'จัดการผู้ใช้ (Users)', icon: Users },
@@ -483,6 +486,11 @@ export default function AdminLayout({
               onUpdateField={onUpdateProductField}
               onDeleteProduct={onDeleteProduct}
             />
+          )}
+
+          {/* 2.5. OCPB LABEL PRINTER */}
+          {tab === 'labels' && (
+            <AdminOcpbLabelTab products={products} storeSettings={storeSettings} />
           )}
 
           {/* 3. SHOPEE SYNC HUB */}
