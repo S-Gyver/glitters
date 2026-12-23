@@ -263,14 +263,9 @@ export default function StorefrontView({
               <div className="metallic-gold-foil glitter-shimmer flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#FFF3CA]/70 shadow-md">
                 <span className="font-display text-lg font-bold text-[#231600]">W</span>
               </div>
-              <div className="hidden flex-col sm:flex">
-                <span className="metallic-gold-text font-display text-lg font-semibold leading-none tracking-tight">
-                  {storeSettings.storeName}
-                </span>
-                <span className="mt-0.5 text-[9.5px] font-medium uppercase tracking-[0.2em] text-[#D2D6DC]">
-                  Gold &amp; Silver Atelier
-                </span>
-              </div>
+              <span className="metallic-gold-text hidden font-display text-lg font-semibold leading-none tracking-tight sm:inline">
+                {storeSettings.storeName}
+              </span>
             </a>
           </div>
 
