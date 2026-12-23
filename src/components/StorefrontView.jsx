@@ -305,15 +305,23 @@ export default function StorefrontView({
                   }`}
                 >
                   <div className={`relative h-full w-full overflow-hidden bg-[#12100E] ${slot.w >= 90 && slot.h >= 90 ? '' : 'rounded-[14px]'}`}>
+                    {slot.imageFit !== 'cover' && (
+                      <img
+                        src={slot.image}
+                        alt=""
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 h-full w-full scale-115 object-cover blur-xl brightness-75 saturate-125"
+                      />
+                    )}
                     <img
                       src={slot.image}
                       alt={slot.name}
-                      className={`h-full w-full object-center transition duration-500 group-hover:scale-105 ${
+                      className={`relative z-10 h-full w-full object-center transition duration-500 group-hover:scale-105 ${
                         slot.imageFit === 'cover' ? 'object-cover' : 'object-contain'
                       }`}
                     />
                     {!(slot.w >= 90 && slot.h >= 90) && (
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#151311]/90 via-[#151311]/40 to-transparent p-2.5 sm:p-3">
+                      <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#151311]/90 via-[#151311]/40 to-transparent p-2.5 sm:p-3">
                         {slot.badgeText && (
                           <span className="metallic-gold-foil inline-block rounded-full px-2 py-0.5 text-[10px] font-bold">
                             {slot.badgeText}
@@ -404,14 +412,22 @@ export default function StorefrontView({
                     className="group relative aspect-[4/5] cursor-pointer overflow-hidden rounded-[18px] border-2 border-[#D4AF6A]/65 bg-white/10 p-1 text-left"
                   >
                     <div className="relative h-full w-full overflow-hidden rounded-[13px] bg-[#12100E]">
+                      {slot.imageFit !== 'cover' && (
+                        <img
+                          src={slot.image}
+                          alt=""
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-0 h-full w-full scale-115 object-cover blur-xl brightness-75 saturate-125"
+                        />
+                      )}
                       <img
                         src={slot.image}
                         alt={slot.name}
-                        className={`h-full w-full object-center ${
+                        className={`relative z-10 h-full w-full object-center ${
                           slot.imageFit === 'cover' ? 'object-cover' : 'object-contain'
                         }`}
                       />
-                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#151311]/90 to-transparent p-2">
+                      <div className="absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#151311]/90 to-transparent p-2">
                         {slot.name && <p className="line-clamp-1 text-[11px] font-semibold text-white">{slot.name}</p>}
                         {slot.price > 0 && (
                           <p className="font-mono text-[11px] font-bold text-[#F7E7B4]">{formatTHB(slot.price)}</p>

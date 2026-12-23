@@ -665,12 +665,21 @@ export default function AdminHomepageTab({
                           }`}
                         >
                           <div className="relative h-full w-full overflow-hidden rounded-[13px] bg-[#12100E]">
+                            {resolved.image && slot.imageFit !== 'cover' && (
+                              <img
+                                src={resolved.image}
+                                alt=""
+                                aria-hidden="true"
+                                draggable={false}
+                                className="pointer-events-none absolute inset-0 h-full w-full scale-115 object-cover blur-xl brightness-75 saturate-125"
+                              />
+                            )}
                             {resolved.image && (
                               <img
                                 src={resolved.image}
                                 alt=""
                                 draggable={false}
-                                className={`pointer-events-none h-full w-full object-center ${
+                                className={`pointer-events-none relative z-10 h-full w-full object-center ${
                                   slot.imageFit === 'cover' ? 'object-cover' : 'object-contain'
                                 }`}
                               />
@@ -713,7 +722,7 @@ export default function AdminHomepageTab({
                               </div>
                             </div>
 
-                            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2.5">
+                            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-black/90 to-transparent p-2.5">
                               {resolved.badgeText && (
                                 <span className="metallic-gold-foil rounded-full px-2 py-0.5 text-[9px] font-bold">
                                   {resolved.badgeText}
