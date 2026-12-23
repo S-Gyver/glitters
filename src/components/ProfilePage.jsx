@@ -1,14 +1,19 @@
 import { useRef, useState } from 'react'
 import {
   ArrowLeft,
+  Bell,
+  Building2,
   Camera,
   CheckCircle2,
+  CreditCard,
   Heart,
   KeyRound,
   LogOut,
   MapPin,
   Package,
+  Plus,
   Save,
+  Shield,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -16,6 +21,30 @@ import {
 } from 'lucide-react'
 import { formatTHB } from '../lib/supabaseStore'
 import { hashPassword } from './AuthModal'
+
+const THAI_BANKS = [
+  'ธนาคารกสิกรไทย (KBank)',
+  'ธนาคารไทยพาณิชย์ (SCB)',
+  'ธนาคารกรุงเทพ (BBL)',
+  'ธนาคารกรุงไทย (KTB)',
+  'ธนาคารกรุงศรีอยุธยา (BAY)',
+  'ธนาคารทหารไทยธนชาต (ttb)',
+  'ธนาคารออมสิน (GSB)',
+  'พร้อมเพย์ (PromptPay)',
+]
+
+const DEFAULT_PRIVACY = {
+  showNameInReviews: true,
+  personalizedRecommendations: true,
+  allowMarketingData: false,
+}
+
+const DEFAULT_NOTIFICATIONS = {
+  orderUpdates: true,
+  promotions: true,
+  wishlistPriceDrop: true,
+  emailDigest: false,
+}
 
 function compressAvatarToWebP(file, maxSize = 220, quality = 0.82) {
   return new Promise((resolve, reject) => {
@@ -43,6 +72,32 @@ function compressAvatarToWebP(file, maxSize = 220, quality = 0.82) {
   })
 }
 
+function ToggleRow({ title, desc, checked, onChange }) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-[#EAE2D0] bg-[#FAF7F0] px-4 py-3.5 transition hover:border-[#D4AF6A]/70">
+      <div>
+        <div className="text-xs font-extrabold text-[#1E1B18]">{title}</div>
+        {desc && <div className="mt-0.5 text-[11px] text-[#7D766F]">{desc}</div>}
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        onClick={() => onChange(!checked)}
+        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition ${
+          checked ? 'bg-[#1E1B18]' : 'bg-[#D6CEC0]'
+        }`}
+      >
+        <span
+          className={`inline-block h-4.5 w-4.5 transform rounded-full transition ${
+            checked ? 'translate-x-5.5 bg-[#F7E7B4]' : 'translate-x-1 bg-white'
+          }`}
+        />
+      </button>
+    </label>
+  )
+}
+
 export default function ProfilePage({
   currentUser,
   fullUserRecord,
@@ -55,23 +110,78 @@ export default function ProfilePage({
   onOpenAdmin,
   onLogout,
 }) {
-  const [activeTab, setActiveTab] = useState(initialTab) // 'profile' | 'security' | 'orders' | 'wishlist'
+  const [activeTab, setActiveTab] = useState(initialTab)
+  // 'profile' | 'banks' | 'addresses' | 'security' | 'privacy' | 'notifications' | 'orders' | 'wishlist'
   const fileInputRef = useRef(null)
 
-  // Profile form state
+  // 1) ประวัติ (Profile)
   const [displayName, setDisplayName] = useState(currentUser?.name || '')
   const [phone, setPhone] = useState(currentUser?.phone || '')
-  const [address, setAddress] = useState(fullUserRecord?.address || currentUser?.address || '')
   const [avatar, setAvatar] = useState(currentUser?.avatar || '')
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [savingProfile, setSavingProfile] = useState(false)
 
-  // Security / Password state
+  // 2) บัญชีธนาคาร & บัตร
+  const [bankAccounts, setBankAccounts] = useState(() =>
+    Array.isArray(fullUserRecord?.bankAccounts) ? fullUserRecord.bankAccounts : []
+  )
+  const [bankName, setBankName] = useState(THAI_BANKS[0])
+  const [bankAccountNo, setBankAccountNo] = useState('')
+  const [bankHolder, setBankHolder] = useState(currentUser?.name || '')
+  const [showBankForm, setShowBankForm] = useState(false)
+
+  const [cards, setCards] = useState(() =>
+    Array.isArray(fullUserRecord?.cards) ? fullUserRecord.cards : []
+  )
+  const [cardBrand, setCardBrand] = useState('VISA')
+  const [cardLast4, setCardLast4] = useState('')
+  const [cardHolder, setCardHolder] = useState(currentUser?.name || '')
+  const [cardExp, setCardExp] = useState('')
+  const [showCardForm, setShowCardForm] = useState(false)
+
+  // 3) ที่อยู่ (Addresses)
+  const [addresses, setAddresses] = useState(() => {
+    if (Array.isArray(fullUserRecord?.addresses) && fullUserRecord.addresses.length > 0) {
+      return fullUserRecord.addresses
+    }
+    if (fullUserRecord?.address) {
+      return [
+        {
+          id: 'addr-default',
+          label: 'บ้าน',
+          recipient: currentUser?.name || '',
+          phone: currentUser?.phone || '',
+          detail: fullUserRecord.address,
+          isDefault: true,
+        },
+      ]
+    }
+    return []
+  })
+  const [showAddrForm, setShowAddrForm] = useState(false)
+  const [addrLabel, setAddrLabel] = useState('บ้าน')
+  const [addrRecipient, setAddrRecipient] = useState(currentUser?.name || '')
+  const [addrPhone, setAddrPhone] = useState(currentUser?.phone || '')
+  const [addrDetail, setAddrDetail] = useState('')
+
+  // 4) เปลี่ยนรหัสผ่าน (Security)
   const [currentPw, setCurrentPw] = useState('')
   const [newPw, setNewPw] = useState('')
   const [confirmPw, setConfirmPw] = useState('')
-  const [pwMsg, setPwMsg] = useState(null) // { type: 'ok' | 'err', text }
+  const [pwMsg, setPwMsg] = useState(null)
   const [savingPw, setSavingPw] = useState(false)
+
+  // 5) ความเป็นส่วนตัว (Privacy)
+  const [privacy, setPrivacy] = useState(() => ({
+    ...DEFAULT_PRIVACY,
+    ...(fullUserRecord?.privacySettings || {}),
+  }))
+
+  // 6) การแจ้งเตือน (Notifications)
+  const [notifications, setNotifications] = useState(() => ({
+    ...DEFAULT_NOTIFICATIONS,
+    ...(fullUserRecord?.notificationSettings || {}),
+  }))
 
   const role = currentUser?.role || 'Member'
   const isAdmin = role.toLowerCase() === 'admin'
@@ -101,7 +211,6 @@ export default function ProfilePage({
       await onSaveProfile?.({
         name: displayName.trim(),
         phone: phone.trim(),
-        address: address.trim(),
         avatar,
       })
     } finally {
@@ -109,6 +218,100 @@ export default function ProfilePage({
     }
   }
 
+  // Bank Accounts handlers
+  const handleAddBank = async (e) => {
+    e.preventDefault()
+    if (!bankAccountNo.trim() || !bankHolder.trim()) return
+    const newItem = {
+      id: `bk-${Date.now().toString(36)}`,
+      bankName,
+      accountNo: bankAccountNo.trim(),
+      holder: bankHolder.trim(),
+      isDefault: bankAccounts.length === 0,
+    }
+    const next = [...bankAccounts, newItem]
+    setBankAccounts(next)
+    setBankAccountNo('')
+    setShowBankForm(false)
+    await onSaveProfile?.({ bankAccounts: next })
+  }
+
+  const handleSetDefaultBank = async (id) => {
+    const next = bankAccounts.map((b) => ({ ...b, isDefault: b.id === id }))
+    setBankAccounts(next)
+    await onSaveProfile?.({ bankAccounts: next })
+  }
+
+  const handleRemoveBank = async (id) => {
+    const next = bankAccounts.filter((b) => b.id !== id)
+    if (next.length > 0 && !next.some((b) => b.isDefault)) next[0].isDefault = true
+    setBankAccounts(next)
+    await onSaveProfile?.({ bankAccounts: next })
+  }
+
+  // Cards handlers
+  const handleAddCard = async (e) => {
+    e.preventDefault()
+    const cleanLast4 = cardLast4.replace(/\D/g, '').slice(-4)
+    if (cleanLast4.length < 4 || !cardHolder.trim()) return
+    const newCard = {
+      id: `cd-${Date.now().toString(36)}`,
+      brand: cardBrand,
+      last4: cleanLast4,
+      holder: cardHolder.trim(),
+      exp: cardExp.trim() || '12/28',
+      isDefault: cards.length === 0,
+    }
+    const next = [...cards, newCard]
+    setCards(next)
+    setCardLast4('')
+    setCardExp('')
+    setShowCardForm(false)
+    await onSaveProfile?.({ cards: next })
+  }
+
+  const handleRemoveCard = async (id) => {
+    const next = cards.filter((c) => c.id !== id)
+    setCards(next)
+    await onSaveProfile?.({ cards: next })
+  }
+
+  // Addresses handlers
+  const handleAddAddress = async (e) => {
+    e.preventDefault()
+    if (!addrRecipient.trim() || !addrDetail.trim()) return
+    const newAddr = {
+      id: `addr-${Date.now().toString(36)}`,
+      label: addrLabel,
+      recipient: addrRecipient.trim(),
+      phone: addrPhone.trim(),
+      detail: addrDetail.trim(),
+      isDefault: addresses.length === 0,
+    }
+    const next = [...addresses, newAddr]
+    setAddresses(next)
+    setAddrDetail('')
+    setShowAddrForm(false)
+    const defaultAddr = next.find((a) => a.isDefault)?.detail || next[0]?.detail || ''
+    await onSaveProfile?.({ addresses: next, address: defaultAddr })
+  }
+
+  const handleSetDefaultAddress = async (id) => {
+    const next = addresses.map((a) => ({ ...a, isDefault: a.id === id }))
+    setAddresses(next)
+    const defaultAddr = next.find((a) => a.isDefault)?.detail || ''
+    await onSaveProfile?.({ addresses: next, address: defaultAddr })
+  }
+
+  const handleRemoveAddress = async (id) => {
+    const next = addresses.filter((a) => a.id !== id)
+    if (next.length > 0 && !next.some((a) => a.isDefault)) next[0].isDefault = true
+    setAddresses(next)
+    const defaultAddr = next.find((a) => a.isDefault)?.detail || ''
+    await onSaveProfile?.({ addresses: next, address: defaultAddr })
+  }
+
+  // Password handler
   const handleSubmitPassword = async (e) => {
     e.preventDefault()
     setPwMsg(null)
@@ -134,15 +337,35 @@ export default function ProfilePage({
       setCurrentPw('')
       setNewPw('')
       setConfirmPw('')
-      setPwMsg({ type: 'ok', text: 'อัปเดตรหัสผ่านเรียบร้อยแล้ว' })
+      setPwMsg({ type: 'ok', text: 'เปลี่ยนรหัสผ่านเรียบร้อยแล้ว' })
     } finally {
       setSavingPw(false)
     }
   }
 
-  const navItems = [
-    { id: 'profile', label: 'ข้อมูลส่วนตัว', icon: User },
-    { id: 'security', label: 'ความปลอดภัย & รหัสผ่าน', icon: KeyRound },
+  // Privacy & Notification handlers
+  const handleTogglePrivacy = async (key, val) => {
+    const next = { ...privacy, [key]: val }
+    setPrivacy(next)
+    await onSaveProfile?.({ privacySettings: next })
+  }
+
+  const handleToggleNotification = async (key, val) => {
+    const next = { ...notifications, [key]: val }
+    setNotifications(next)
+    await onSaveProfile?.({ notificationSettings: next })
+  }
+
+  const accountNavItems = [
+    { id: 'profile', label: 'ประวัติ', icon: User },
+    { id: 'banks', label: 'บัญชีธนาคาร & บัตร', icon: CreditCard },
+    { id: 'addresses', label: 'ที่อยู่', icon: MapPin },
+    { id: 'security', label: 'เปลี่ยนรหัสผ่าน', icon: KeyRound },
+    { id: 'privacy', label: 'การตั้งค่าความเป็นส่วนตัว', icon: Shield },
+    { id: 'notifications', label: 'ตั้งค่าการแจ้งเตือน', icon: Bell },
+  ]
+
+  const shopNavItems = [
     { id: 'orders', label: `คำสั่งซื้อของฉัน (${myOrders.length})`, icon: Package },
     { id: 'wishlist', label: `รายการที่ถูกใจ (${wishedProducts.length})`, icon: Heart },
   ]
@@ -179,7 +402,9 @@ export default function ProfilePage({
                 </div>
               )}
               <div className="min-w-0">
-                <div className="truncate text-sm font-extrabold text-[#1E1B18]">{displayName || currentUser?.name}</div>
+                <div className="truncate text-sm font-extrabold text-[#1E1B18]">
+                  {displayName || currentUser?.name}
+                </div>
                 <div className="truncate text-[11px] text-[#7D766F]">
                   {currentUser?.email || currentUser?.phone || 'สมาชิก Whatever Glitters'}
                 </div>
@@ -203,29 +428,61 @@ export default function ProfilePage({
           </div>
 
           {/* Sidebar Nav */}
-          <nav className="flex-1 space-y-1 p-3">
-            {navItems.map((item) => {
-              const Icon = item.icon
-              const active = activeTab === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition ${
-                    active
-                      ? 'border border-[#E5DEC9] bg-white text-[#1E1B18] shadow-xs'
-                      : 'text-[#5C5347] hover:bg-white/60 hover:text-[#1E1B18]'
-                  }`}
-                >
-                  <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#8A652A]' : 'text-[#7D766F]'}`} />
-                  <span className="truncate">{item.label}</span>
-                </button>
-              )
-            })}
+          <nav className="flex-1 space-y-4 p-3">
+            {/* กลุ่ม: บัญชีของฉัน */}
+            <div className="space-y-1">
+              <div className="px-3 pb-1 text-[11px] font-extrabold uppercase tracking-wider text-[#8A7D6B]">
+                บัญชีของฉัน
+              </div>
+              {accountNavItems.map((item) => {
+                const Icon = item.icon
+                const active = activeTab === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2 text-left text-xs font-bold transition ${
+                      active
+                        ? 'border border-[#E5DEC9] bg-white text-[#1E1B18] shadow-xs'
+                        : 'text-[#5C5347] hover:bg-white/60 hover:text-[#1E1B18]'
+                    }`}
+                  >
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#8A652A]' : 'text-[#7D766F]'}`} />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* กลุ่ม: การสั่งซื้อ */}
+            <div className="space-y-1 border-t border-[#E5DEC9] pt-3">
+              <div className="px-3 pb-1 text-[11px] font-extrabold uppercase tracking-wider text-[#8A7D6B]">
+                การสั่งซื้อ
+              </div>
+              {shopNavItems.map((item) => {
+                const Icon = item.icon
+                const active = activeTab === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setActiveTab(item.id)}
+                    className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2 text-left text-xs font-bold transition ${
+                      active
+                        ? 'border border-[#E5DEC9] bg-white text-[#1E1B18] shadow-xs'
+                        : 'text-[#5C5347] hover:bg-white/60 hover:text-[#1E1B18]'
+                    }`}
+                  >
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#8A652A]' : 'text-[#7D766F]'}`} />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                )
+              })}
+            </div>
 
             {isAdmin && (
-              <div className="pt-3">
+              <div className="pt-1">
                 <button
                   type="button"
                   onClick={onOpenAdmin}
@@ -254,13 +511,13 @@ export default function ProfilePage({
         {/* MAIN CONTENT AREA */}
         <main className="flex-1 px-5 py-8 sm:px-10 md:py-10">
           <div className="mx-auto max-w-3xl space-y-6">
-            {/* TAB 1: ข้อมูลส่วนตัว */}
+            {/* TAB 1: ประวัติ (Profile) */}
             {activeTab === 'profile' && (
               <>
                 <div className="border-b border-[#E5DEC9] pb-4">
-                  <h1 className="text-2xl font-extrabold text-[#1E1B18]">จัดการโปรไฟล์</h1>
+                  <h1 className="text-2xl font-extrabold text-[#1E1B18]">ประวัติของฉัน</h1>
                   <p className="mt-1 text-xs text-[#7D766F]">
-                    แก้ไขชื่อแสดงผล รูปโปรไฟล์ ที่อยู่จัดส่ง และตรวจสอบระดับสิทธิ์บัญชีของคุณ
+                    จัดการข้อมูลส่วนตัว รูปโปรไฟล์ และตรวจสอบระดับสิทธิ์บัญชีของคุณ
                   </p>
                 </div>
 
@@ -268,7 +525,6 @@ export default function ProfilePage({
                   onSubmit={handleSubmitProfile}
                   className="space-y-6 rounded-2xl border border-[#E5DEC9] bg-[#FFFDF9] p-6 shadow-xs"
                 >
-                  {/* Avatar row */}
                   <div className="flex flex-wrap items-center gap-4 border-b border-[#EFE9DC] pb-6">
                     {avatar ? (
                       <img
@@ -315,7 +571,6 @@ export default function ProfilePage({
                     </div>
                   </div>
 
-                  {/* Inputs grid */}
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className="mb-1.5 block text-xs font-bold text-[#4C4640]">ชื่อแสดงผล</label>
@@ -339,7 +594,7 @@ export default function ProfilePage({
                         className="w-full cursor-not-allowed rounded-xl border border-[#E5DEC9] bg-[#F2EDE2]/70 px-3.5 py-2.5 font-mono text-sm text-[#7D766F] outline-none"
                       />
                     </div>
-                    <div>
+                    <div className="sm:col-span-2">
                       <label className="mb-1.5 block text-xs font-bold text-[#4C4640]">เบอร์โทรศัพท์</label>
                       <input
                         type="tel"
@@ -349,27 +604,11 @@ export default function ProfilePage({
                         className="w-full rounded-xl border border-[#DDD4BF] bg-[#FAF7F0] px-3.5 py-2.5 text-sm outline-none focus:border-[#B68D40] focus:bg-white"
                       />
                     </div>
-                    <div>
-                      <label className="mb-1.5 flex items-center gap-1 text-xs font-bold text-[#4C4640]">
-                        <MapPin className="h-3.5 w-3.5 text-[#8A652A]" />
-                        ที่อยู่จัดส่งเริ่มต้น
-                      </label>
-                      <input
-                        type="text"
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        placeholder="บ้านเลขที่ ถนน แขวง/ตำบล จังหวัด รหัสไปรษณีย์"
-                        className="w-full rounded-xl border border-[#DDD4BF] bg-[#FAF7F0] px-3.5 py-2.5 text-sm outline-none focus:border-[#B68D40] focus:bg-white"
-                      />
-                    </div>
                   </div>
 
-                  {/* Role / Tier Box */}
                   <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5DEC9] bg-[#FAF7F0] px-4 py-3.5">
                     <div>
-                      <div className="text-xs font-extrabold text-[#1E1B18]">
-                        ระดับสมาชิกปัจจุบัน: {role}
-                      </div>
+                      <div className="text-xs font-extrabold text-[#1E1B18]">ระดับสมาชิกปัจจุบัน: {role}</div>
                       <div className="mt-0.5 text-[11px] text-[#7D766F]">
                         {isAdmin
                           ? 'สิทธิ์ผู้ดูแลร้านค้า — จัดการสินค้า ออเดอร์ โค้ดส่วนลด และสมาชิกได้ครบทุกส่วน'
@@ -409,11 +648,370 @@ export default function ProfilePage({
               </>
             )}
 
-            {/* TAB 2: ความปลอดภัย & รหัสผ่าน */}
+            {/* TAB 2: บัญชีธนาคาร & บัตร */}
+            {activeTab === 'banks' && (
+              <>
+                <div className="border-b border-[#E5DEC9] pb-4">
+                  <h1 className="text-2xl font-extrabold text-[#1E1B18]">บัญชีธนาคาร &amp; บัตร</h1>
+                  <p className="mt-1 text-xs text-[#7D766F]">
+                    จัดการบัญชีธนาคารสำหรับรับเงินคืนและบัตรเครดิต/เดบิตของคุณ
+                  </p>
+                </div>
+
+                {/* บัตรเครดิต / เดบิต */}
+                <div className="space-y-4 rounded-2xl border border-[#E5DEC9] bg-[#FFFDF9] p-6 shadow-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm font-extrabold text-[#1E1B18]">
+                      <CreditCard className="h-4 w-4 text-[#8A652A]" />
+                      บัตรเครดิต / บัตรเดบิตของฉัน
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowCardForm((v) => !v)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#1E1B18] px-3.5 py-2 text-xs font-bold text-[#F7E7B4] hover:bg-[#2F2821]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      เพิ่มบัตรใหม่
+                    </button>
+                  </div>
+
+                  {showCardForm && (
+                    <form
+                      onSubmit={handleAddCard}
+                      className="grid gap-3 rounded-xl border border-[#E5DEC9] bg-[#FAF7F0] p-4 sm:grid-cols-2"
+                    >
+                      <select
+                        value={cardBrand}
+                        onChange={(e) => setCardBrand(e.target.value)}
+                        className="rounded-xl border border-[#DDD4BF] bg-white px-3 py-2 text-xs font-bold outline-none"
+                      >
+                        <option value="VISA">VISA</option>
+                        <option value="Mastercard">Mastercard</option>
+                        <option value="JCB">JCB</option>
+                      </select>
+                      <input
+                        type="text"
+                        required
+                        maxLength={4}
+                        inputMode="numeric"
+                        value={cardLast4}
+                        onChange={(e) => setCardLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                        placeholder="เลข 4 หลักท้ายบัตร (เช่น 4242)"
+                        className="rounded-xl border border-[#DDD4BF] bg-white px-3 py-2 font-mono text-xs outline-none"
+                      />
+                      <input
+                        type="text"
+                        required
+                        value={cardHolder}
+                        onChange={(e) => setCardHolder(e.target.value)}
+                        placeholder="ชื่อบนบัตร"
+                        className="rounded-xl border border-[#DDD4BF] bg-white px-3 py-2 text-xs outline-none"
+                      />
+                      <input
+                        type="text"
+                        value={cardExp}
+                        onChange={(e) => setCardExp(e.target.value)}
+                        placeholder="วันหมดอายุ (เช่น 08/28)"
+                        className="rounded-xl border border-[#DDD4BF] bg-white px-3 py-2 font-mono text-xs outline-none"
+                      />
+                      <div className="flex justify-end gap-2 sm:col-span-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowCardForm(false)}
+                          className="cursor-pointer rounded-xl border border-[#DDD4BF] px-3.5 py-2 text-xs font-bold text-[#6E6354]"
+                        >
+                          ยกเลิก
+                        </button>
+                        <button
+                          type="submit"
+                          className="cursor-pointer rounded-xl bg-[#1E1B18] px-4 py-2 text-xs font-bold text-[#F7E7B4]"
+                        >
+                          บันทึกบัตร
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {cards.length === 0 ? (
+                    <div className="py-6 text-center text-xs text-[#7D766F]">ยังไม่มีบัตรเครดิต / บัตรเดบิต</div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {cards.map((c) => (
+                        <div
+                          key={c.id}
+                          className="flex items-center justify-between gap-3 rounded-xl border border-[#EAE2D0] bg-[#FAF7F0] px-4 py-3 text-xs"
+                        >
+                          <div>
+                            <div className="font-bold text-[#1E1B18]">
+                              {c.brand} •••• {c.last4}
+                            </div>
+                            <div className="text-[11px] text-[#7D766F]">
+                              {c.holder} • หมดอายุ {c.exp}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCard(c.id)}
+                            className="cursor-pointer rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                            title="ลบบัตร"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* บัญชีธนาคาร */}
+                <div className="space-y-4 rounded-2xl border border-[#E5DEC9] bg-[#FFFDF9] p-6 shadow-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-sm font-extrabold text-[#1E1B18]">
+                      <Building2 className="h-4 w-4 text-[#8A652A]" />
+                      บัญชีธนาคารของฉัน
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowBankForm((v) => !v)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-[#1E1B18] px-3.5 py-2 text-xs font-bold text-[#F7E7B4] hover:bg-[#2F2821]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      เพิ่มบัญชีธนาคาร
+                    </button>
+                  </div>
+
+                  {showBankForm && (
+                    <form
+                      onSubmit={handleAddBank}
+                      className="grid gap-3 rounded-xl border border-[#E5DEC9] bg-[#FAF7F0] p-4 sm:grid-cols-2"
+                    >
+                      <select
+                        value={bankName}
+                        onChange={(e) => setBankName(e.target.value)}
+                        className="rounded-xl border border-[#DDD4BF] bg-white px-3 py-2 text-xs font-bold outline-none sm:col-span-2"
+                      >
+                        {THAI_BANKS.map((b) => (
+                          <option key={b} value={b}>
+                            {b}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        required
+                        value={bankAccountNo}
+                        onChange={(e) => setBankAccountNo(e.target.value)}
+                        placeholder="เลขที่บัญชี / เบอร์พร้อมเพย์"
+                        className="rounded-xl border border-[#DDD4BF] bg-white px-3 py-2 font-mono text-xs outline-none"
+                      />
+                      <input
+                        type="text"
+                        required
+                        value={bankHolder}
+                        onChange={(e) => setBankHolder(e.target.value)}
+                        placeholder="ชื่อบัญชีผู้รับเงิน"
+                        className="rounded-xl border border-[#DDD4BF] bg-white px-3 py-2 text-xs outline-none"
+                      />
+                      <div className="flex justify-end gap-2 sm:col-span-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowBankForm(false)}
+                          className="cursor-pointer rounded-xl border border-[#DDD4BF] px-3.5 py-2 text-xs font-bold text-[#6E6354]"
+                        >
+                          ยกเลิก
+                        </button>
+                        <button
+                          type="submit"
+                          className="cursor-pointer rounded-xl bg-[#1E1B18] px-4 py-2 text-xs font-bold text-[#F7E7B4]"
+                        >
+                          บันทึกบัญชี
+                        </button>
+                      </div>
+                    </form>
+                  )}
+
+                  {bankAccounts.length === 0 ? (
+                    <div className="py-6 text-center text-xs text-[#7D766F]">ยังไม่มีบัญชีธนาคารในระบบ</div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {bankAccounts.map((b) => (
+                        <div
+                          key={b.id}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EAE2D0] bg-[#FAF7F0] px-4 py-3 text-xs"
+                        >
+                          <div>
+                            <div className="flex items-center gap-2 font-bold text-[#1E1B18]">
+                              <span>{b.bankName}</span>
+                              {b.isDefault && (
+                                <span className="rounded-full bg-[#FDF6E3] px-2 py-0.5 text-[10px] font-bold text-[#8A652A]">
+                                  ค่าเริ่มต้น
+                                </span>
+                              )}
+                            </div>
+                            <div className="mt-0.5 font-mono text-[11px] text-[#5C5347]">
+                              {b.accountNo} • {b.holder}
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {!b.isDefault && (
+                              <button
+                                type="button"
+                                onClick={() => handleSetDefaultBank(b.id)}
+                                className="cursor-pointer rounded-lg border border-[#DDD4BF] bg-white px-2.5 py-1 text-[11px] font-bold text-[#5C5347] hover:border-[#B68D40]"
+                              >
+                                ตั้งเป็นค่าเริ่มต้น
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveBank(b.id)}
+                              className="cursor-pointer rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                              title="ลบบัญชี"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* TAB 3: ที่อยู่ */}
+            {activeTab === 'addresses' && (
+              <>
+                <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[#E5DEC9] pb-4">
+                  <div>
+                    <h1 className="text-2xl font-extrabold text-[#1E1B18]">ที่อยู่ของฉัน</h1>
+                    <p className="mt-1 text-xs text-[#7D766F]">จัดการที่อยู่จัดส่งพัสดุและเลือกที่อยู่เริ่มต้น</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowAddrForm((v) => !v)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#1E1B18] px-4 py-2 text-xs font-bold text-[#F7E7B4] hover:bg-[#2F2821]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    เพิ่มที่อยู่ใหม่
+                  </button>
+                </div>
+
+                {showAddrForm && (
+                  <form
+                    onSubmit={handleAddAddress}
+                    className="space-y-3 rounded-2xl border border-[#E5DEC9] bg-[#FFFDF9] p-5 shadow-xs"
+                  >
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <input
+                        type="text"
+                        required
+                        value={addrRecipient}
+                        onChange={(e) => setAddrRecipient(e.target.value)}
+                        placeholder="ชื่อ-นามสกุลผู้รับ"
+                        className="rounded-xl border border-[#DDD4BF] bg-[#FAF7F0] px-3 py-2 text-xs outline-none focus:border-[#B68D40] focus:bg-white"
+                      />
+                      <input
+                        type="tel"
+                        required
+                        value={addrPhone}
+                        onChange={(e) => setAddrPhone(e.target.value)}
+                        placeholder="เบอร์โทรศัพท์"
+                        className="rounded-xl border border-[#DDD4BF] bg-[#FAF7F0] px-3 py-2 text-xs outline-none focus:border-[#B68D40] focus:bg-white"
+                      />
+                      <select
+                        value={addrLabel}
+                        onChange={(e) => setAddrLabel(e.target.value)}
+                        className="rounded-xl border border-[#DDD4BF] bg-[#FAF7F0] px-3 py-2 text-xs font-bold outline-none"
+                      >
+                        <option value="บ้าน">บ้าน</option>
+                        <option value="ที่ทำงาน">ที่ทำงาน</option>
+                        <option value="อื่นๆ">อื่นๆ</option>
+                      </select>
+                    </div>
+                    <textarea
+                      required
+                      rows={3}
+                      value={addrDetail}
+                      onChange={(e) => setAddrDetail(e.target.value)}
+                      placeholder="บ้านเลขที่ อาคาร ซอย ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์"
+                      className="w-full rounded-xl border border-[#DDD4BF] bg-[#FAF7F0] px-3 py-2.5 text-xs outline-none focus:border-[#B68D40] focus:bg-white"
+                    />
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowAddrForm(false)}
+                        className="cursor-pointer rounded-xl border border-[#DDD4BF] px-4 py-2 text-xs font-bold text-[#6E6354]"
+                      >
+                        ยกเลิก
+                      </button>
+                      <button
+                        type="submit"
+                        className="cursor-pointer rounded-xl bg-[#1E1B18] px-5 py-2 text-xs font-bold text-[#F7E7B4]"
+                      >
+                        บันทึกที่อยู่
+                      </button>
+                    </div>
+                  </form>
+                )}
+
+                <div className="space-y-3 rounded-2xl border border-[#E5DEC9] bg-[#FFFDF9] p-6 shadow-xs">
+                  {addresses.length === 0 ? (
+                    <div className="py-10 text-center text-xs text-[#7D766F]">
+                      ยังไม่มีที่อยู่จัดส่ง กดปุ่ม &ldquo;เพิ่มที่อยู่ใหม่&rdquo; ด้านบนได้เลย
+                    </div>
+                  ) : (
+                    addresses.map((a) => (
+                      <div
+                        key={a.id}
+                        className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-[#EAE2D0] bg-[#FAF7F0] p-4 text-xs"
+                      >
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-extrabold text-[#1E1B18]">{a.recipient}</span>
+                            <span className="font-mono text-[#7D766F]">{a.phone}</span>
+                            <span className="rounded-md border border-[#DDD4BF] bg-white px-2 py-0.5 text-[10px] font-bold text-[#5C5347]">
+                              {a.label || 'บ้าน'}
+                            </span>
+                            {a.isDefault && (
+                              <span className="rounded-full bg-[#FDF6E3] px-2.5 py-0.5 text-[10px] font-bold text-[#8A652A]">
+                                ค่าเริ่มต้น
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[#5C5347]">{a.detail}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {!a.isDefault && (
+                            <button
+                              type="button"
+                              onClick={() => handleSetDefaultAddress(a.id)}
+                              className="cursor-pointer rounded-lg border border-[#DDD4BF] bg-white px-2.5 py-1 text-[11px] font-bold text-[#5C5347] hover:border-[#B68D40]"
+                            >
+                              ตั้งเป็นค่าเริ่มต้น
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveAddress(a.id)}
+                            className="cursor-pointer rounded-lg p-1.5 text-rose-600 hover:bg-rose-50"
+                            title="ลบที่อยู่"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </>
+            )}
+
+            {/* TAB 4: เปลี่ยนรหัสผ่าน */}
             {activeTab === 'security' && (
               <>
                 <div className="border-b border-[#E5DEC9] pb-4">
-                  <h1 className="text-2xl font-extrabold text-[#1E1B18]">ความปลอดภัย &amp; รหัสผ่าน</h1>
+                  <h1 className="text-2xl font-extrabold text-[#1E1B18]">เปลี่ยนรหัสผ่าน</h1>
                   <p className="mt-1 text-xs text-[#7D766F]">
                     เปลี่ยนหรือตั้งรหัสผ่านสำหรับเข้าสู่ระบบด้วยอีเมลและเบอร์โทรศัพท์
                   </p>
@@ -490,7 +1088,79 @@ export default function ProfilePage({
               </>
             )}
 
-            {/* TAB 3: คำสั่งซื้อของฉัน */}
+            {/* TAB 5: การตั้งค่าความเป็นส่วนตัว */}
+            {activeTab === 'privacy' && (
+              <>
+                <div className="border-b border-[#E5DEC9] pb-4">
+                  <h1 className="text-2xl font-extrabold text-[#1E1B18]">การตั้งค่าความเป็นส่วนตัว</h1>
+                  <p className="mt-1 text-xs text-[#7D766F]">
+                    ควบคุมการแสดงผลข้อมูลส่วนตัวและความยินยอมการใช้งานข้อมูลของคุณ
+                  </p>
+                </div>
+
+                <div className="space-y-3 rounded-2xl border border-[#E5DEC9] bg-[#FFFDF9] p-6 shadow-xs">
+                  <ToggleRow
+                    title="แสดงชื่อบัญชีในรีวิวสินค้า"
+                    desc="หากปิด ระบบจะซ่อนชื่อของคุณเป็นแบบไม่ระบุตัวตนเมื่อรีวิวสินค้า"
+                    checked={Boolean(privacy.showNameInReviews)}
+                    onChange={(v) => handleTogglePrivacy('showNameInReviews', v)}
+                  />
+                  <ToggleRow
+                    title="แนะนำสินค้าตามความสนใจ"
+                    desc="ช่วยให้หน้าร้านแสดงชุดเดรสและแอคเซสซอรี่ที่ตรงกับสไตล์ของคุณ"
+                    checked={Boolean(privacy.personalizedRecommendations)}
+                    onChange={(v) => handleTogglePrivacy('personalizedRecommendations', v)}
+                  />
+                  <ToggleRow
+                    title="อนุญาตข้อมูลเพื่อข้อเสนอพิเศษและคูปอง"
+                    desc="รับสิทธิ์ส่วนลดเฉพาะบุคคลและแจ้งเตือนคอลเลกชันใหม่ก่อนใคร"
+                    checked={Boolean(privacy.allowMarketingData)}
+                    onChange={(v) => handleTogglePrivacy('allowMarketingData', v)}
+                  />
+                </div>
+              </>
+            )}
+
+            {/* TAB 6: ตั้งค่าการแจ้งเตือน */}
+            {activeTab === 'notifications' && (
+              <>
+                <div className="border-b border-[#E5DEC9] pb-4">
+                  <h1 className="text-2xl font-extrabold text-[#1E1B18]">ตั้งค่าการแจ้งเตือน</h1>
+                  <p className="mt-1 text-xs text-[#7D766F]">
+                    เลือกรับการแจ้งเตือนคำสั่งซื้อ โปรโมชัน และสินค้าที่ถูกใจ
+                  </p>
+                </div>
+
+                <div className="space-y-3 rounded-2xl border border-[#E5DEC9] bg-[#FFFDF9] p-6 shadow-xs">
+                  <ToggleRow
+                    title="อัปเดตสถานะคำสั่งซื้อ & พัสดุ"
+                    desc="แจ้งเตือนเมื่อร้านค้ายืนยันยอด แพ็กสินค้า และอัปเดตเลขพัสดุ"
+                    checked={Boolean(notifications.orderUpdates)}
+                    onChange={(v) => handleToggleNotification('orderUpdates', v)}
+                  />
+                  <ToggleRow
+                    title="โปรโมชัน & โค้ดส่วนลดใหม่"
+                    desc="แจ้งเตือนเมื่อมีโค้ดส่วนลดพิเศษหรือแคมเปญส่งฟรี"
+                    checked={Boolean(notifications.promotions)}
+                    onChange={(v) => handleToggleNotification('promotions', v)}
+                  />
+                  <ToggleRow
+                    title="สินค้าในรายการที่ถูกใจลดราคา"
+                    desc="แจ้งเตือนทันทีเมื่อสินค้าที่คุณกดหัวใจไว้มีส่วนลดหรือเติมสต็อก"
+                    checked={Boolean(notifications.wishlistPriceDrop)}
+                    onChange={(v) => handleToggleNotification('wishlistPriceDrop', v)}
+                  />
+                  <ToggleRow
+                    title="รับข่าวสารทางอีเมล (Email Newsletter)"
+                    desc="สรุปคอลเลกชันใหม่และสิทธิพิเศษสำหรับสมาชิกทางอีเมล"
+                    checked={Boolean(notifications.emailDigest)}
+                    onChange={(v) => handleToggleNotification('emailDigest', v)}
+                  />
+                </div>
+              </>
+            )}
+
+            {/* TAB 7: คำสั่งซื้อของฉัน */}
             {activeTab === 'orders' && (
               <>
                 <div className="border-b border-[#E5DEC9] pb-4">
@@ -543,7 +1213,7 @@ export default function ProfilePage({
               </>
             )}
 
-            {/* TAB 4: รายการที่ถูกใจ */}
+            {/* TAB 8: รายการที่ถูกใจ */}
             {activeTab === 'wishlist' && (
               <>
                 <div className="border-b border-[#E5DEC9] pb-4">
