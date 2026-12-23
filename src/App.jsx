@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { MessageCircle, X } from 'lucide-react'
 import {
+  DEFAULT_HOMEPAGE_CONFIG,
   DEFAULT_STORE_SETTINGS,
   STORE_KEYS,
   fetchRawCloudProducts,
   fetchSettingValue,
   formatTHB,
+  mergeHomepageConfig,
   normalizeProduct,
   saveRawCloudProducts,
   saveSettingValue,
@@ -37,6 +39,7 @@ const PROFILE_TABS = new Set([
 
 const ADMIN_TABS = new Set([
   'dashboard',
+  'homepage',
   'products',
   'labels',
   'shopee',
@@ -90,6 +93,7 @@ export default function App() {
   const [users, setUsers] = useState([])
   const [vouchers, setVouchers] = useState(INITIAL_VOUCHERS)
   const [storeSettings, setStoreSettings] = useState(DEFAULT_STORE_SETTINGS)
+  const [homepageConfig, setHomepageConfig] = useState(DEFAULT_HOMEPAGE_CONFIG)
   const [loading, setLoading] = useState(true)
 
   // Member auth state
@@ -135,12 +139,13 @@ export default function App() {
     async (notify = false) => {
       setLoading(true)
       try {
-        const [prodRes, ordRes, usrRes, vouRes, cfgRes] = await Promise.allSettled([
+        const [prodRes, ordRes, usrRes, vouRes, cfgRes, homeRes] = await Promise.allSettled([
           fetchRawCloudProducts(),
           fetchSettingValue(STORE_KEYS.ORDERS, []),
           fetchSettingValue(STORE_KEYS.USERS, []),
           fetchSettingValue(STORE_KEYS.VOUCHERS, null),
           fetchSettingValue(STORE_KEYS.SETTINGS, null),
+          fetchSettingValue(STORE_KEYS.HOMEPAGE, null),
         ])
 
         if (prodRes.status === 'fulfilled') {
@@ -157,6 +162,9 @@ export default function App() {
         }
         if (cfgRes.status === 'fulfilled' && cfgRes.value && typeof cfgRes.value === 'object') {
           setStoreSettings({ ...DEFAULT_STORE_SETTINGS, ...cfgRes.value })
+        }
+        if (homeRes.status === 'fulfilled' && homeRes.value && typeof homeRes.value === 'object') {
+          setHomepageConfig(mergeHomepageConfig(homeRes.value))
         }
 
         if (notify) {
@@ -452,6 +460,17 @@ export default function App() {
     }
   }
 
+  const handleSaveHomepage = async (next) => {
+    const merged = mergeHomepageConfig(next)
+    setHomepageConfig(merged)
+    try {
+      await saveSettingValue(STORE_KEYS.HOMEPAGE, merged)
+      showToast('บันทึกหน้าหลักขึ้น Supabase แล้ว — หน้าร้านอัปเดตทันที!')
+    } catch (err) {
+      showToast(`บันทึกหน้าหลักไม่สำเร็จ: ${err.message}`)
+    }
+  }
+
   // ===== Storefront Helpers =====
   const handleClaimPromo = (code, msg) => {
     setVouchers((prev) =>
@@ -701,6 +720,7 @@ export default function App() {
           users={users}
           vouchers={vouchers}
           storeSettings={storeSettings}
+          homepageConfig={homepageConfig}
           loading={loading}
           currentUser={currentUser}
           onSyncAll={() => syncAllFromSupabase(true)}
@@ -713,6 +733,7 @@ export default function App() {
           onSaveUsers={handleSaveUsers}
           onSaveVouchers={handleSaveVouchers}
           onSaveSettings={handleSaveSettings}
+          onSaveHomepage={handleSaveHomepage}
           onOpenStorefront={handleBackToStore}
           onLogout={handleLogout}
           initialTab={adminInitialTab}
@@ -787,6 +808,7 @@ export default function App() {
           products={products}
           loading={loading}
           storeSettings={storeSettings}
+          homepageConfig={homepageConfig}
           wishlist={wishlist}
           cart={cart}
           onToggleWish={toggleWish}

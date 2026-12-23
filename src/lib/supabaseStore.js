@@ -11,6 +11,7 @@ export const STORE_KEYS = {
   USERS: 'wg_shop_users_v1',
   VOUCHERS: 'wg_shop_vouchers_v1',
   SETTINGS: 'wg_shop_settings_v1',
+  HOMEPAGE: 'wg_shop_homepage_v1',
 }
 
 export const WG_STORE_KEY = STORE_KEYS.PRODUCTS
@@ -37,6 +38,206 @@ export const DEFAULT_STORE_SETTINGS = {
   expressShip: 75,
   lineUrl: 'https://line.me/ti/p/@whateverglitters',
   lowStockAlert: 5,
+}
+
+export const PROMO_THEMES = {
+  gold: {
+    label: 'ทองแชมเปญ',
+    topBg: 'bg-gradient-to-b from-[#FBF4E2] to-[#F3E5BE]',
+    bottomBg: 'bg-gradient-to-br from-[#8F6422] via-[#B88A3E] to-[#634312]',
+    accentText: 'text-[#6E4911]',
+    swatch: '#B88A3E',
+  },
+  silver: {
+    label: 'เงินแพลตตินัม',
+    topBg: 'bg-gradient-to-b from-[#F4F5F8] to-[#E4E7EE]',
+    bottomBg: 'bg-gradient-to-br from-[#525866] via-[#3A3F4B] to-[#23262E]',
+    accentText: 'text-[#323741]',
+    swatch: '#525866',
+  },
+  rose: {
+    label: 'โรสโกลด์เบอร์รี',
+    topBg: 'bg-gradient-to-b from-[#FAF0F3] to-[#F1DCE3]',
+    bottomBg: 'bg-gradient-to-br from-[#7B284C] via-[#5C1A38] to-[#3B0E23]',
+    accentText: 'text-[#6D2142]',
+    swatch: '#7B284C',
+  },
+  obsidian: {
+    label: 'ดำชาร์โคลทอง',
+    topBg: 'bg-gradient-to-b from-[#F5F2EC] to-[#E7DFD2]',
+    bottomBg: 'bg-gradient-to-br from-[#2B251E] via-[#1E1B18] to-[#0F0D0B]',
+    accentText: 'text-[#3A2E1E]',
+    swatch: '#1E1B18',
+  },
+}
+
+export const DEFAULT_HOMEPAGE_CONFIG = {
+  sectionOrder: ['hero', 'categories', 'recommended', 'promos', 'catalog', 'banner'],
+  sections: {
+    hero: {
+      visible: true,
+      badge: 'Gold & Silver Glitter Edition · {count} แบบพร้อมส่ง',
+      titleLine1: 'เปล่งประกายทุกค่ำคืน',
+      titleLine2: 'ส่งตรงความวิ้งวับถึงหน้าบ้าน',
+      subtitle:
+        'รวมแฟชั่นชุดเดรสปักเลื่อม เสื้อกลิตเตอร์ และแอคเซสซอรี่สีทอง-เงินสุดหรู คัดสรรพร้อมส่งจากคลัง Whatever Glitters',
+      primaryBtnText: 'ช้อปเลยตอนนี้',
+      secondaryBtnText: 'ดูโปรโมชันวันนี้',
+      featuredSlots: [
+        { id: 'slot-1', productId: '', customImageUrl: '', badgeText: 'BEST SELLER' },
+        { id: 'slot-2', productId: '', customImageUrl: '', badgeText: '' },
+        { id: 'slot-3', productId: '', customImageUrl: '', badgeText: '' },
+      ],
+    },
+    categories: {
+      visible: true,
+      showSeeAllCard: true,
+      seeAllLabel: 'ดูทั้งหมด',
+      items: [
+        { id: 'cat-dress', categoryId: 'dress', title: 'เดรสออกงาน', subtitle: 'ปักเลื่อม & ราตรี', customImageUrl: '' },
+        { id: 'cat-top', categoryId: 'top', title: 'เสื้อแฟชั่น', subtitle: 'กลิตเตอร์ & ครอป', customImageUrl: '' },
+        { id: 'cat-bag', categoryId: 'bag', title: 'แอคเซสซอรี่', subtitle: 'ถุงมือ & พรอพวิ้งวับ', customImageUrl: '' },
+        { id: 'cat-trousers', categoryId: 'trousers', title: 'กางเกง/กระโปรง', subtitle: 'เมทัลลิก & ลำลอง', customImageUrl: '' },
+        { id: 'cat-blazer', categoryId: 'blazer', title: 'เบลเซอร์ & สูท', subtitle: 'คลุมหรูดูแพง', customImageUrl: '' },
+      ],
+    },
+    recommended: {
+      visible: true,
+      eyebrow: 'Sparkle Picks',
+      title: 'สินค้าแนะนำสำหรับคุณ',
+      count: 10,
+      pinnedProductIds: [],
+    },
+    promos: {
+      visible: true,
+      items: [
+        {
+          id: 'promo-200',
+          label: 'ลดเลย',
+          bigText: '฿200',
+          desc: 'ช้อปครบ ฿1,500 ใช้โค้ด GLITTER200',
+          btnText: 'กดรับสิทธิ์',
+          theme: 'gold',
+          actionType: 'voucher',
+          actionValue: 'GLITTER200',
+          productId: '',
+          customImageUrl: '',
+        },
+        {
+          id: 'promo-ship',
+          label: 'ส่งฟรี',
+          bigText: 'EMS',
+          desc: 'เมื่อช้อปครบ ฿990 ทั่วไทย',
+          btnText: 'กดรับสิทธิ์',
+          theme: 'silver',
+          actionType: 'voucher',
+          actionValue: 'VIPFREE',
+          productId: '',
+          customImageUrl: '',
+        },
+        {
+          id: 'promo-dress',
+          label: 'ชุดปักเลื่อม',
+          bigText: 'NEW',
+          desc: 'คอลเลกชันเดรสออกงานวิ้งวับ',
+          btnText: 'ดูคอลเลกชัน',
+          theme: 'rose',
+          actionType: 'category',
+          actionValue: 'dress',
+          productId: '',
+          customImageUrl: '',
+        },
+        {
+          id: 'promo-acc',
+          label: 'แอคเซสซอรี่',
+          bigText: 'GLOW',
+          desc: 'ถุงมือหนัง เครื่องประดับ & พรอพ',
+          btnText: 'ดูคอลเลกชัน',
+          theme: 'obsidian',
+          actionType: 'category',
+          actionValue: 'bag',
+          productId: '',
+          customImageUrl: '',
+        },
+      ],
+    },
+    catalog: {
+      visible: true,
+      eyebrow: 'Whatever Glitters Collection',
+      title: 'คอลเลกชันทั้งหมด',
+      pageSize: 25,
+    },
+    banner: {
+      visible: true,
+      badge: 'VIP Concierge & Express Delivery',
+      titleLine1: 'อยู่บ้านก็ช้อปชุดวิ้งวับได้!',
+      titleLine2: 'ให้สไตลิสต์ช่วยเลือกไซส์และแมตช์ลุคให้ฟรี',
+      subtitle:
+        'สั่งซื้อผ่านหน้าเว็บหรือทักแชทสอบถามได้เลย จัดส่งพร้อมกล่องริบบิ้นซาตินและรับประกันเปลี่ยนไซส์ฟรีภายใน 7 วัน',
+      primaryBtnText: 'แชทกับสไตลิสต์ทันที',
+      secondaryBtnText: 'แอด LINE Official',
+      trustItems: [
+        { id: 't-1', icon: 'truck', title: 'ส่งด่วนทั่วไทย', desc: 'ส่งฟรี EMS เมื่อครบ ฿990' },
+        { id: 't-2', icon: 'shield', title: 'เปลี่ยนไซส์ฟรี 7 วัน', desc: 'มั่นใจทุกชุด ใส่ไม่พอดีเปลี่ยนได้' },
+        { id: 't-3', icon: 'gift', title: 'แพ็กเกจซิกเนเจอร์', desc: 'กล่องริบบิ้นซาตินพร้อมส่งทุกออเดอร์' },
+      ],
+    },
+  },
+}
+
+export function mergeHomepageConfig(raw) {
+  if (!raw || typeof raw !== 'object') {
+    return JSON.parse(JSON.stringify(DEFAULT_HOMEPAGE_CONFIG))
+  }
+  const def = DEFAULT_HOMEPAGE_CONFIG
+  const validIds = new Set(def.sectionOrder)
+  const rawOrder = Array.isArray(raw.sectionOrder) ? raw.sectionOrder.filter((id) => validIds.has(id)) : []
+  const missing = def.sectionOrder.filter((id) => !rawOrder.includes(id))
+  const s = raw.sections || {}
+
+  return {
+    sectionOrder: [...rawOrder, ...missing],
+    sections: {
+      hero: {
+        ...def.sections.hero,
+        ...(s.hero || {}),
+        featuredSlots:
+          Array.isArray(s.hero?.featuredSlots) && s.hero.featuredSlots.length > 0
+            ? s.hero.featuredSlots
+            : def.sections.hero.featuredSlots.map((x) => ({ ...x })),
+      },
+      categories: {
+        ...def.sections.categories,
+        ...(s.categories || {}),
+        items: Array.isArray(s.categories?.items)
+          ? s.categories.items
+          : def.sections.categories.items.map((x) => ({ ...x })),
+      },
+      recommended: {
+        ...def.sections.recommended,
+        ...(s.recommended || {}),
+        pinnedProductIds: Array.isArray(s.recommended?.pinnedProductIds) ? s.recommended.pinnedProductIds : [],
+      },
+      promos: {
+        ...def.sections.promos,
+        ...(s.promos || {}),
+        items: Array.isArray(s.promos?.items)
+          ? s.promos.items
+          : def.sections.promos.items.map((x) => ({ ...x })),
+      },
+      catalog: {
+        ...def.sections.catalog,
+        ...(s.catalog || {}),
+      },
+      banner: {
+        ...def.sections.banner,
+        ...(s.banner || {}),
+        trustItems: Array.isArray(s.banner?.trustItems)
+          ? s.banner.trustItems
+          : def.sections.banner.trustItems.map((x) => ({ ...x })),
+      },
+    },
+  }
 }
 
 const CAT_MAP = {

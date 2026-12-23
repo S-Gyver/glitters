@@ -4,6 +4,7 @@ import {
   DownloadCloud,
   Eye,
   LayoutDashboard,
+  LayoutTemplate,
   LogOut,
   Package,
   Plus,
@@ -18,11 +19,13 @@ import {
 } from 'lucide-react'
 import { CATEGORIES, formatTHB } from '../../lib/supabaseStore'
 import AdminProductsTab from './AdminProductsTab'
+import AdminHomepageTab from './AdminHomepageTab'
 import AdminOcpbLabelTab from './AdminOcpbLabelTab'
 import AdminShopeeSyncTab from './AdminShopeeSyncTab'
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'แดชบอร์ด', icon: LayoutDashboard },
+  { id: 'homepage', label: 'จัดการหน้าหลัก', icon: LayoutTemplate },
   { id: 'products', label: 'คลังสินค้า & เพิ่มสินค้า', icon: Package },
   { id: 'labels', label: 'พิมพ์ฉลาก สคบ.', icon: Printer },
   { id: 'shopee', label: 'นำเข้าจาก Shopee', icon: DownloadCloud },
@@ -46,6 +49,7 @@ export default function AdminLayout({
   users,
   vouchers,
   storeSettings,
+  homepageConfig,
   loading,
   currentUser,
   onSyncAll,
@@ -58,6 +62,7 @@ export default function AdminLayout({
   onSaveUsers,
   onSaveVouchers,
   onSaveSettings,
+  onSaveHomepage,
   onOpenStorefront,
   onLogout,
   initialTab = 'dashboard',
@@ -472,6 +477,17 @@ export default function AdminLayout({
                 </div>
               </div>
             </div>
+          )}
+
+          {/* 1.5. VISUAL HOMEPAGE BUILDER */}
+          {tab === 'homepage' && (
+            <AdminHomepageTab
+              homepageConfig={homepageConfig}
+              products={products}
+              storeSettings={storeSettings}
+              onSaveHomepage={onSaveHomepage}
+              onOpenStorefront={onOpenStorefront}
+            />
           )}
 
           {/* 2. PRODUCTS */}
