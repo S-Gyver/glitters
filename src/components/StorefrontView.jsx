@@ -149,16 +149,25 @@ export default function StorefrontView({
     document.getElementById('catalogSection')?.scrollIntoView({ behavior: 'smooth' })
   }
 
-  // Resolve Hero slots from config (supports 1–6 resizable Bento cards)
+  // Resolve Hero slots from config (freeform % canvas coordinates synced 1:1 with Admin Builder)
   const heroSlots = useMemo(() => {
     const autoDefaults = [
       fallbackPool.find((p) => p.category === 'dress') || fallbackPool[0],
       fallbackPool.find((p) => p.category === 'bag') || fallbackPool[1],
       fallbackPool.find((p) => p.category === 'top') || fallbackPool[2],
     ]
+    const defaultRects = [
+      { x: 0, y: 0, w: 48, h: 100 },
+      { x: 52, y: 0, w: 48, h: 48 },
+      { x: 52, y: 52, w: 48, h: 48 },
+      { x: 0, y: 52, w: 48, h: 48 },
+      { x: 25, y: 25, w: 48, h: 48 },
+      { x: 10, y: 10, w: 48, h: 48 },
+    ]
     return (cfg.sections.hero.featuredSlots || []).map((slot, idx) => {
       const picked = slot.productId ? products.find((p) => p.id === slot.productId) : null
       const prod = picked || autoDefaults[idx] || fallbackPool[idx % Math.max(1, fallbackPool.length)]
+      const defR = defaultRects[idx % defaultRects.length]
       return {
         id: slot.id || `slot-${idx}`,
         product: prod || null,
@@ -166,9 +175,10 @@ export default function StorefrontView({
         name: prod?.name || '',
         price: prod?.price || 0,
         badgeText: slot.badgeText || '',
-        colSpan: slot.colSpan === 2 ? 2 : 1,
-        rowSpan: slot.rowSpan === 2 ? 2 : idx === 0 && slot.rowSpan === undefined ? 2 : 1,
-        heightPx: Number(slot.heightPx) || 0,
+        x: typeof slot.x === 'number' ? slot.x : defR.x,
+        y: typeof slot.y === 'number' ? slot.y : defR.y,
+        w: typeof slot.w === 'number' ? slot.w : defR.w,
+        h: typeof slot.h === 'number' ? slot.h : defR.h,
       }
     })
   }, [cfg.sections.hero.featuredSlots, fallbackPool, products])
@@ -324,19 +334,21 @@ export default function StorefrontView({
             </div>
 
             <div className="relative flex items-center justify-center lg:col-span-6">
-              <div className="relative grid w-full max-w-md auto-rows-[minmax(150px,auto)] grid-cols-2 gap-3.5 sm:max-w-lg">
+              <div className="relative h-[320px] w-full max-w-md sm:h-[390px] sm:max-w-lg">
                 {heroSlots.map((slot, sIdx) =>
                   slot.image ? (
                     <button
                       key={slot.id}
                       type="button"
                       onClick={() => slot.product && onOpenProduct(slot.product)}
-                      style={slot.heightPx > 0 ? { height: `${slot.heightPx}px` } : undefined}
-                      className={`group relative cursor-pointer overflow-hidden bg-white/10 p-1.5 text-left transition hover:-translate-y-1 ${
-                        slot.colSpan === 2 ? 'col-span-2' : 'col-span-1'
-                      } ${slot.rowSpan === 2 ? 'row-span-2' : 'row-span-1'} ${
-                        !slot.heightPx ? (slot.rowSpan === 2 ? 'aspect-[3/4]' : 'aspect-square') : ''
-                      } ${
+                      style={{
+                        left: `${slot.x}%`,
+                        top: `${slot.y}%`,
+                        width: `${slot.w}%`,
+                        height: `${slot.h}%`,
+                        zIndex: 10 + sIdx,
+                      }}
+                      className={`group absolute cursor-pointer overflow-hidden bg-white/10 p-1.5 text-left transition hover:z-30 hover:-translate-y-1 ${
                         sIdx === 0
                           ? 'rounded-[22px] border-2 border-[#D4AF6A]/70 shadow-[0_18px_40px_-12px_rgba(212,175,106,0.45)]'
                           : sIdx === 1
@@ -344,11 +356,11 @@ export default function StorefrontView({
                           : 'rounded-[20px] border-2 border-[#F7E7B4]/60 shadow-lg'
                       }`}
                     >
-                      <div className={`relative h-full w-full overflow-hidden ${sIdx === 0 ? 'rounded-[16px]' : 'rounded-[14px]'}`}>
+                      <div className="relative h-full w-full overflow-hidden rounded-[14px]">
                         <img
                           src={slot.image}
                           alt={slot.name}
-                          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                          className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-105"
                         />
                         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#151311]/90 via-[#151311]/40 to-transparent p-2.5 sm:p-3">
                           {slot.badgeText && (
