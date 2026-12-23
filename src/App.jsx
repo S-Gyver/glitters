@@ -24,16 +24,38 @@ const INITIAL_VOUCHERS = [
   { id: 'v2', code: 'VIPFREE', title: 'ส่งฟรี EMS ทั่วไทย', desc: 'ไม่มีขั้นต่ำสำหรับสมาชิก VIP', discount: 60, minSpend: 0, claimed: true },
 ]
 
+const PROFILE_TABS = new Set([
+  'profile',
+  'banks',
+  'addresses',
+  'security',
+  'privacy',
+  'notifications',
+  'orders',
+  'wishlist',
+])
+
+function parseProfileTabFromHash(hash) {
+  const h = String(hash || '').toLowerCase()
+  if (h === '#profile') return 'profile'
+  if (h.startsWith('#profile/')) {
+    const t = h.slice('#profile/'.length)
+    return PROFILE_TABS.has(t) ? t : 'profile'
+  }
+  return null
+}
+
 export default function App() {
-  // เปิดมาเข้าหน้าร้านขายสินค้าเป็นหน้าแรก (รองรับ #admin หรือ ?admin=1 เพื่อเข้าหลังบ้านตรง)
+  // เปิดมาเข้าหน้าร้านขายสินค้าเป็นหน้าแรก (รองรับ #admin, #profile/<tab> หรือ ?admin=1)
   const [viewMode, setViewMode] = useState(() => {
     if (typeof window !== 'undefined') {
       const h = window.location.hash.toLowerCase()
       const q = new URLSearchParams(window.location.search)
       if (h === '#admin' || q.get('admin') === '1') return 'admin'
+      if (parseProfileTabFromHash(h)) return 'profile'
     }
     return 'store'
-  }) // 'store' | 'admin'
+  }) // 'store' | 'admin' | 'profile'
 
   const [products, setProducts] = useState([])
   const [orders, setOrders] = useState([])
@@ -52,7 +74,12 @@ export default function App() {
     }
   })
   const [authOpen, setAuthOpen] = useState(false)
-  const [profileInitialTab, setProfileInitialTab] = useState('profile')
+  const [profileInitialTab, setProfileInitialTab] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return parseProfileTabFromHash(window.location.hash) || 'profile'
+    }
+    return 'profile'
+  })
 
   // Storefront UI state
   const [wishlist, setWishlist] = useState([])
@@ -232,6 +259,9 @@ export default function App() {
   const handleLogout = useCallback(() => {
     setCurrentUser(null)
     setViewMode((prev) => (prev === 'profile' ? 'store' : prev))
+    if (typeof window !== 'undefined' && window.location.hash.toLowerCase().startsWith('#profile')) {
+      window.history.replaceState({}, '', window.location.pathname + window.location.search)
+    }
     supabase.auth.signOut().catch(() => {})
     try {
       localStorage.removeItem(AUTH_STORAGE_KEY)
@@ -427,8 +457,34 @@ export default function App() {
       setAuthOpen(true)
       return
     }
-    setProfileInitialTab(tab)
+    const safeTab = PROFILE_TABS.has(tab) ? tab : 'profile'
+    setProfileInitialTab(safeTab)
     setViewMode('profile')
+    if (typeof window !== 'undefined') {
+      const targetHash = safeTab === 'profile' ? '#profile' : `#profile/${safeTab}`
+      if (window.location.hash !== targetHash) {
+        window.history.pushState({ profileTab: safeTab }, '', targetHash)
+      }
+    }
+  }
+
+  const handleProfileTabChange = (tab) => {
+    const safeTab = PROFILE_TABS.has(tab) ? tab : 'profile'
+    setProfileInitialTab(safeTab)
+    if (typeof window !== 'undefined') {
+      const targetHash = safeTab === 'profile' ? '#profile' : `#profile/${safeTab}`
+      if (window.location.hash !== targetHash) {
+        window.history.replaceState({ profileTab: safeTab }, '', targetHash)
+      }
+    }
+  }
+
+  const handleBackToStore = () => {
+    setViewMode('store')
+    setActiveProduct(null)
+    if (typeof window !== 'undefined' && window.location.hash) {
+      window.history.pushState({}, '', window.location.pathname + window.location.search)
+    }
   }
 
   const handleSaveProfilePatch = async (patch) => {
@@ -507,12 +563,18 @@ export default function App() {
     }
   }, [])
 
-  // Sync URL hash (#product/<id> or #admin) on initial load & browser Back/Forward
+  // Sync URL hash (#product/<id>, #profile/<tab>, or #admin) on initial load & browser Back/Forward
   useEffect(() => {
     const syncFromHash = () => {
       const h = window.location.hash || ''
       if (h.toLowerCase() === '#admin') {
         setViewMode('admin')
+        return
+      }
+      const pTab = parseProfileTabFromHash(h)
+      if (pTab) {
+        setProfileInitialTab(pTab)
+        setViewMode('profile')
         return
       }
       if (h.startsWith('#product/')) {
@@ -524,6 +586,7 @@ export default function App() {
         }
       } else {
         setActiveProduct(null)
+        if (!h) setViewMode('store')
       }
     }
     syncFromHash()
@@ -579,7 +642,8 @@ export default function App() {
           initialTab={profileInitialTab}
           myOrders={myOrders}
           wishedProducts={wishedProducts}
-          onBackToStore={() => setViewMode('store')}
+          onTabChange={handleProfileTabChange}
+          onBackToStore={handleBackToStore}
           onOpenProduct={(prod) => {
             setViewMode('store')
             handleOpenProduct(prod)

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Bell,
@@ -126,6 +126,7 @@ export default function ProfilePage({
   initialTab = 'profile',
   myOrders = [],
   wishedProducts = [],
+  onTabChange,
   onBackToStore,
   onOpenProduct,
   onSaveProfile,
@@ -133,6 +134,14 @@ export default function ProfilePage({
   onLogout,
 }) {
   const [activeTab, setActiveTab] = useState(initialTab)
+  useEffect(() => {
+    setActiveTab(initialTab)
+  }, [initialTab])
+
+  const selectTab = (tabId) => {
+    setActiveTab(tabId)
+    onTabChange?.(tabId)
+  }
   // 'profile' | 'banks' | 'addresses' | 'security' | 'privacy' | 'notifications' | 'orders' | 'wishlist'
   const fileInputRef = useRef(null)
 
@@ -481,7 +490,7 @@ export default function ProfilePage({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveTab(item.id)}
+                    onClick={() => selectTab(item.id)}
                     className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2 text-left text-xs font-bold transition ${
                       active
                         ? 'border border-[#E5DEC9] bg-white text-[#1E1B18] shadow-xs'
@@ -507,7 +516,7 @@ export default function ProfilePage({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveTab(item.id)}
+                    onClick={() => selectTab(item.id)}
                     className={`flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2 text-left text-xs font-bold transition ${
                       active
                         ? 'border border-[#E5DEC9] bg-white text-[#1E1B18] shadow-xs'
