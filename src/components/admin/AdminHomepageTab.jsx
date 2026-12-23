@@ -196,12 +196,12 @@ export default function AdminHomepageTab({
       return { x: slot.x, y: slot.y, w: slot.w, h: slot.h }
     }
     const defaults = [
-      { x: 0, y: 0, w: 48, h: 100 },
-      { x: 52, y: 0, w: 48, h: 48 },
-      { x: 52, y: 52, w: 48, h: 48 },
-      { x: 0, y: 52, w: 48, h: 48 },
-      { x: 25, y: 25, w: 48, h: 48 },
-      { x: 10, y: 10, w: 48, h: 48 },
+      { x: 52, y: 8, w: 22, h: 84 },
+      { x: 76, y: 8, w: 21, h: 40 },
+      { x: 76, y: 52, w: 21, h: 40 },
+      { x: 28, y: 52, w: 22, h: 40 },
+      { x: 28, y: 8, w: 22, h: 40 },
+      { x: 4, y: 10, w: 24, h: 80 },
     ]
     return defaults[idx % defaults.length]
   }
@@ -218,8 +218,8 @@ export default function AdminHomepageTab({
     const startX = e.clientX
     const startY = e.clientY
     const orig = getSlotRect(slot, sIdx)
-    const minW = 18
-    const minH = 20
+    const minW = 10
+    const minH = 16
     let moved = false
 
     setActiveHeroSlotIdx(sIdx)
@@ -293,10 +293,10 @@ export default function AdminHomepageTab({
       productId: '',
       customImageUrl: '',
       badgeText: '',
-      x: Math.min(52, (nextIdx * 10) % 50),
-      y: Math.min(52, (nextIdx * 12) % 50),
-      w: 44,
-      h: 44,
+      x: Math.min(72, 48 + ((nextIdx * 8) % 26)),
+      y: Math.min(54, 8 + ((nextIdx * 10) % 44)),
+      w: 22,
+      h: 42,
     }
     updateSection('hero', (h) => ({ featuredSlots: [...h.featuredSlots, newSlot] }))
     setActiveHeroSlotIdx(nextIdx)
@@ -308,24 +308,27 @@ export default function AdminHomepageTab({
       const list = h.featuredSlots || []
       const n = list.length
       const arranged = list.map((s, i) => {
-        if (n === 1) return { ...s, x: 0, y: 0, w: 100, h: 100 }
-        if (n === 2) return { ...s, x: i === 0 ? 0 : 52, y: 0, w: 48, h: 100 }
+        if (n === 1) return { ...s, x: 52, y: 8, w: 45, h: 84 }
+        if (n === 2) return { ...s, x: i === 0 ? 52 : 76, y: 8, w: 22, h: 84 }
         if (n === 3) {
-          if (i === 0) return { ...s, x: 0, y: 0, w: 48, h: 100 }
-          if (i === 1) return { ...s, x: 52, y: 0, w: 48, h: 48 }
-          return { ...s, x: 52, y: 52, w: 48, h: 48 }
+          if (i === 0) return { ...s, x: 52, y: 8, w: 22, h: 84 }
+          if (i === 1) return { ...s, x: 76, y: 8, w: 21, h: 40 }
+          return { ...s, x: 76, y: 52, w: 21, h: 40 }
         }
         const cols = 2
         const rows = Math.ceil(n / cols)
-        const gap = 4
-        const cellW = Math.round(((100 - gap) / cols) * 10) / 10
-        const cellH = Math.round(((100 - gap * (rows - 1)) / rows) * 10) / 10
+        const gapX = 2.5
+        const gapY = 4
+        const areaStartX = 50
+        const areaW = 47
+        const cellW = Math.round(((areaW - gapX) / cols) * 10) / 10
+        const cellH = Math.round(((84 - gapY * (rows - 1)) / rows) * 10) / 10
         const col = i % cols
         const row = Math.floor(i / cols)
         return {
           ...s,
-          x: col === 0 ? 0 : Math.round((cellW + gap) * 10) / 10,
-          y: Math.round(row * (cellH + gap) * 10) / 10,
+          x: Math.round((areaStartX + col * (cellW + gapX)) * 10) / 10,
+          y: Math.round((8 + row * (cellH + gapY)) * 10) / 10,
           w: cellW,
           h: cellH,
         }
@@ -631,203 +634,201 @@ export default function AdminHomepageTab({
                 </div>
               </div>
 
-              {/* ===== 1. HERO PREVIEW ===== */}
+              {/* ===== 1. FULL-BLEED HERO FREEFORM CANVAS PREVIEW ===== */}
               {secId === 'hero' && (
-                <div className="glitter-hero-bg relative overflow-hidden rounded-[22px] border border-[#D4AF6A]/40 p-5 text-white sm:p-8">
-                  <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
-                    <div
-                      onClick={() => setEditor({ type: 'hero' })}
-                      className="cursor-pointer space-y-3 rounded-xl border border-transparent p-2 transition hover:border-[#F7E7B4]/50 hover:bg-white/5 lg:col-span-6"
-                      title="คลิกเพื่อแก้ไขข้อความ Hero"
-                    >
-                      <span className="metallic-silver-foil inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-bold text-[#1E1B18]">
-                        <Sparkles className="h-3 w-3 text-[#8A652A]" />
-                        {String(sec.badge || '').replace('{count}', String(products.length))}
-                      </span>
-                      <h2 className="font-headline text-2xl font-bold leading-tight sm:text-3xl">
-                        <span className="text-white">{sec.titleLine1}</span>
-                        <br />
-                        <span className="metallic-gold-text">{sec.titleLine2}</span>
-                      </h2>
-                      <p className="text-xs leading-relaxed text-[#DCDDE2]">{sec.subtitle}</p>
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <span className="metallic-gold-foil inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-bold text-[#231600]">
-                          {sec.primaryBtnText} <ArrowRight className="h-3.5 w-3.5" />
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-semibold text-white">
-                          {sec.secondaryBtnText}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Freeform Canva-Style Move & 8-Way Resize Canvas for Hero Cards */}
-                    <div className="space-y-2.5 lg:col-span-6">
-                      <div
-                        ref={heroCanvasRef}
-                        onPointerDown={() => setActiveHeroSlotIdx(null)}
-                        className="relative h-[340px] w-full rounded-[20px] border border-dashed border-[#D4AF6A]/45 bg-black/25 sm:h-[400px]"
-                      >
-                        {(sec.featuredSlots || []).map((slot, sIdx) => {
-                          const resolved = resolveHeroSlot(slot, sIdx)
-                          const rect = getSlotRect(slot, sIdx)
-                          const isActive = activeHeroSlotIdx === sIdx || interactingHeroIdx === sIdx
-                          return (
-                            <div
-                              key={slot.id || sIdx}
-                              onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'move')}
-                              style={{
-                                left: `${rect.x}%`,
-                                top: `${rect.y}%`,
-                                width: `${rect.w}%`,
-                                height: `${rect.h}%`,
-                                zIndex: isActive ? 30 : 10 + sIdx,
-                              }}
-                              className={`group absolute cursor-move touch-none select-none rounded-[18px] border-2 bg-white/10 p-1 transition-shadow ${
-                                isActive
-                                  ? 'border-[#FFF3CA] shadow-[0_0_0_2px_rgba(247,231,180,0.55),0_18px_36px_-10px_rgba(0,0,0,0.65)]'
-                                  : 'border-[#D4AF6A]/70 hover:border-[#FFF3CA]'
-                              }`}
-                            >
-                              <div className="relative h-full w-full overflow-hidden rounded-[13px] bg-black/30">
-                                {resolved.image && (
-                                  <img
-                                    src={resolved.image}
-                                    alt=""
-                                    draggable={false}
-                                    className="pointer-events-none h-full w-full object-cover object-center"
-                                  />
-                                )}
-
-                                {/* Top controls: size info + edit + delete */}
-                                <div className="absolute left-2 right-2 top-2 z-20 flex items-center justify-between gap-1">
-                                  <span className="rounded-full bg-black/70 px-2 py-0.5 font-mono text-[9.5px] font-bold text-[#E5E7EB]">
-                                    {Math.round(rect.w)}%×{Math.round(rect.h)}%
-                                  </span>
-                                  <div className="flex items-center gap-1">
-                                    <button
-                                      type="button"
-                                      onPointerDown={(e) => e.stopPropagation()}
-                                      onClick={(e) => {
-                                        e.stopPropagation()
-                                        setEditor({ type: 'heroSlot', idx: sIdx })
-                                      }}
-                                      className="cursor-pointer rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-[#F7E7B4] hover:bg-black"
-                                      title="เปลี่ยนรูป/สินค้า"
-                                    >
-                                      ✏️ #{sIdx + 1}
-                                    </button>
-                                    {(sec.featuredSlots || []).length > 1 && (
-                                      <button
-                                        type="button"
-                                        onPointerDown={(e) => e.stopPropagation()}
-                                        onClick={(e) => {
-                                          e.stopPropagation()
-                                          updateSection('hero', (h) => ({
-                                            featuredSlots: h.featuredSlots.filter((_, i) => i !== sIdx),
-                                          }))
-                                        }}
-                                        className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-rose-600/90 text-white hover:bg-rose-500"
-                                        title="ลบการ์ดนี้"
-                                      >
-                                        <Trash2 className="h-3 w-3" />
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-
-                                <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2.5">
-                                  {resolved.badgeText && (
-                                    <span className="metallic-gold-foil rounded-full px-2 py-0.5 text-[9px] font-bold">
-                                      {resolved.badgeText}
-                                    </span>
-                                  )}
-                                  <div className="mt-0.5 truncate text-[11px] font-semibold text-white">
-                                    {resolved.name}
-                                  </div>
-                                  <div className="font-mono text-[10px] font-bold text-[#F7E7B4]">
-                                    {formatTHB(resolved.price)}
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* 4 EDGE RESIZE HANDLES (Top, Bottom, Left, Right) */}
-                              <div
-                                onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'n')}
-                                title="ลากขอบบนเพื่อย่อ-ขยาย"
-                                className="absolute -top-1.5 left-4 right-4 z-30 h-3 cursor-ns-resize"
-                              >
-                                <span className="mx-auto mt-1 block h-1 w-8 rounded-full bg-[#F7E7B4]/90 opacity-0 shadow transition group-hover:opacity-100" />
-                              </div>
-                              <div
-                                onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 's')}
-                                title="ลากขอบล่างเพื่อย่อ-ขยาย"
-                                className="absolute -bottom-1.5 left-4 right-4 z-30 h-3 cursor-ns-resize"
-                              >
-                                <span className="mx-auto mt-1 block h-1 w-8 rounded-full bg-[#F7E7B4]/90 opacity-0 shadow transition group-hover:opacity-100" />
-                              </div>
-                              <div
-                                onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'w')}
-                                title="ลากขอบซ้ายเพื่อย่อ-ขยาย"
-                                className="absolute bottom-4 -left-1.5 top-4 z-30 w-3 cursor-ew-resize"
-                              >
-                                <span className="ml-1 mt-[calc(50%-16px)] block h-8 w-1 rounded-full bg-[#F7E7B4]/90 opacity-0 shadow transition group-hover:opacity-100" />
-                              </div>
-                              <div
-                                onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'e')}
-                                title="ลากขอบขวาเพื่อย่อ-ขยาย"
-                                className="absolute bottom-4 -right-1.5 top-4 z-30 w-3 cursor-ew-resize"
-                              >
-                                <span className="ml-1 mt-[calc(50%-16px)] block h-8 w-1 rounded-full bg-[#F7E7B4]/90 opacity-0 shadow transition group-hover:opacity-100" />
-                              </div>
-
-                              {/* 4 CORNER RESIZE HANDLES (NW, NE, SW, SE) */}
-                              <div
-                                onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'nw')}
-                                title="ลากมุมซ้ายบนเพื่อย่อ-ขยาย"
-                                className="absolute -left-1.5 -top-1.5 z-30 h-3.5 w-3.5 cursor-nwse-resize rounded-full border-2 border-[#231600] bg-[#F7E7B4] opacity-0 shadow transition group-hover:opacity-100"
-                              />
-                              <div
-                                onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'ne')}
-                                title="ลากมุมขวาบนเพื่อย่อ-ขยาย"
-                                className="absolute -right-1.5 -top-1.5 z-30 h-3.5 w-3.5 cursor-nesw-resize rounded-full border-2 border-[#231600] bg-[#F7E7B4] opacity-0 shadow transition group-hover:opacity-100"
-                              />
-                              <div
-                                onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'sw')}
-                                title="ลากมุมซ้ายล่างเพื่อย่อ-ขยาย"
-                                className="absolute -bottom-1.5 -left-1.5 z-30 h-3.5 w-3.5 cursor-nesw-resize rounded-full border-2 border-[#231600] bg-[#F7E7B4] opacity-0 shadow transition group-hover:opacity-100"
-                              />
-                              <div
-                                onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'se')}
-                                title="ลากมุมขวาล่างเพื่อย่อ-ขยาย"
-                                className="absolute -bottom-1.5 -right-1.5 z-30 h-4 w-4 cursor-nwse-resize rounded-full border-2 border-[#231600] bg-[#F7E7B4] shadow transition hover:scale-125"
-                              />
-                            </div>
-                          )
-                        })}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {(sec.featuredSlots || []).length < 6 && (
-                          <button
-                            type="button"
-                            onClick={handleAddHeroSlot}
-                            className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#F7E7B4]/60 bg-white/5 px-3 py-2 text-xs font-bold text-[#F7E7B4] transition hover:bg-white/10"
-                          >
-                            <Plus className="h-4 w-4" />
-                            เพิ่มการ์ดรูป ({(sec.featuredSlots || []).length}/6)
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={handleAutoArrangeHeroSlots}
-                          className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-white/20 bg-white/5 px-3 py-2 text-[11px] font-semibold text-platinum hover:bg-white/10"
-                          title="จัดเรียงการ์ดให้พอดีกรอบอัตโนมัติ"
+                <div className="space-y-2.5">
+                  <div
+                    ref={heroCanvasRef}
+                    onPointerDown={() => setActiveHeroSlotIdx(null)}
+                    className="glitter-hero-bg relative min-h-[420px] w-full overflow-hidden rounded-[22px] border-2 border-dashed border-[#D4AF6A]/65 text-white sm:min-h-[460px]"
+                  >
+                    {/* LAYER 1 (BEHIND TEXT): Full-Hero Freeform Draggable & 8-Way Resizable Cards */}
+                    {(sec.featuredSlots || []).map((slot, sIdx) => {
+                      const resolved = resolveHeroSlot(slot, sIdx)
+                      const rect = getSlotRect(slot, sIdx)
+                      const isActive = activeHeroSlotIdx === sIdx || interactingHeroIdx === sIdx
+                      return (
+                        <div
+                          key={slot.id || sIdx}
+                          onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'move')}
+                          style={{
+                            left: `${rect.x}%`,
+                            top: `${rect.y}%`,
+                            width: `${rect.w}%`,
+                            height: `${rect.h}%`,
+                            zIndex: isActive ? 25 : 10 + sIdx,
+                          }}
+                          className={`group absolute cursor-move touch-none select-none rounded-[18px] border-2 bg-white/10 p-1 transition-shadow ${
+                            isActive
+                              ? 'border-[#FFF3CA] shadow-[0_0_0_2px_rgba(247,231,180,0.55),0_18px_36px_-10px_rgba(0,0,0,0.65)]'
+                              : 'border-[#D4AF6A]/70 hover:border-[#FFF3CA]'
+                          }`}
                         >
-                          <RotateCcw className="h-3.5 w-3.5" />
-                          จัดเรียงอัตโนมัติ
-                        </button>
+                          <div className="relative h-full w-full overflow-hidden rounded-[13px] bg-black/30">
+                            {resolved.image && (
+                              <img
+                                src={resolved.image}
+                                alt=""
+                                draggable={false}
+                                className="pointer-events-none h-full w-full object-cover object-center"
+                              />
+                            )}
+
+                            {/* Top controls: size info + edit + delete */}
+                            <div className="absolute left-2 right-2 top-2 z-20 flex items-center justify-between gap-1">
+                              <span className="rounded-full bg-black/70 px-2 py-0.5 font-mono text-[9.5px] font-bold text-[#E5E7EB]">
+                                {Math.round(rect.w)}%×{Math.round(rect.h)}%
+                              </span>
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  onPointerDown={(e) => e.stopPropagation()}
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    setEditor({ type: 'heroSlot', idx: sIdx })
+                                  }}
+                                  className="cursor-pointer rounded-full bg-black/75 px-2 py-0.5 text-[10px] font-bold text-[#F7E7B4] hover:bg-black"
+                                  title="เปลี่ยนรูป/สินค้า"
+                                >
+                                  ✏️ #{sIdx + 1}
+                                </button>
+                                {(sec.featuredSlots || []).length > 1 && (
+                                  <button
+                                    type="button"
+                                    onPointerDown={(e) => e.stopPropagation()}
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      updateSection('hero', (h) => ({
+                                        featuredSlots: h.featuredSlots.filter((_, i) => i !== sIdx),
+                                      }))
+                                    }}
+                                    className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-rose-600/90 text-white hover:bg-rose-500"
+                                    title="ลบการ์ดนี้"
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 to-transparent p-2.5">
+                              {resolved.badgeText && (
+                                <span className="metallic-gold-foil rounded-full px-2 py-0.5 text-[9px] font-bold">
+                                  {resolved.badgeText}
+                                </span>
+                              )}
+                              <div className="mt-0.5 truncate text-[11px] font-semibold text-white">
+                                {resolved.name}
+                              </div>
+                              <div className="font-mono text-[10px] font-bold text-[#F7E7B4]">
+                                {formatTHB(resolved.price)}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* 4 EDGE RESIZE HANDLES (Top, Bottom, Left, Right) */}
+                          <div
+                            onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'n')}
+                            title="ลากขอบบนเพื่อย่อ-ขยาย"
+                            className="absolute -top-1.5 left-4 right-4 z-30 h-3 cursor-ns-resize"
+                          >
+                            <span className="mx-auto mt-1 block h-1 w-8 rounded-full bg-[#F7E7B4]/90 opacity-0 shadow transition group-hover:opacity-100" />
+                          </div>
+                          <div
+                            onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 's')}
+                            title="ลากขอบล่างเพื่อย่อ-ขยาย"
+                            className="absolute -bottom-1.5 left-4 right-4 z-30 h-3 cursor-ns-resize"
+                          >
+                            <span className="mx-auto mt-1 block h-1 w-8 rounded-full bg-[#F7E7B4]/90 opacity-0 shadow transition group-hover:opacity-100" />
+                          </div>
+                          <div
+                            onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'w')}
+                            title="ลากขอบซ้ายเพื่อย่อ-ขยาย"
+                            className="absolute bottom-4 -left-1.5 top-4 z-30 w-3 cursor-ew-resize"
+                          >
+                            <span className="ml-1 mt-[calc(50%-16px)] block h-8 w-1 rounded-full bg-[#F7E7B4]/90 opacity-0 shadow transition group-hover:opacity-100" />
+                          </div>
+                          <div
+                            onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'e')}
+                            title="ลากขอบขวาเพื่อย่อ-ขยาย"
+                            className="absolute bottom-4 -right-1.5 top-4 z-30 w-3 cursor-ew-resize"
+                          >
+                            <span className="ml-1 mt-[calc(50%-16px)] block h-8 w-1 rounded-full bg-[#F7E7B4]/90 opacity-0 shadow transition group-hover:opacity-100" />
+                          </div>
+
+                          {/* 4 CORNER RESIZE HANDLES */}
+                          <div
+                            onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'nw')}
+                            className="absolute -left-1.5 -top-1.5 z-30 h-3.5 w-3.5 cursor-nwse-resize rounded-full border-2 border-[#231600] bg-[#F7E7B4] opacity-0 shadow transition group-hover:opacity-100"
+                          />
+                          <div
+                            onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'ne')}
+                            className="absolute -right-1.5 -top-1.5 z-30 h-3.5 w-3.5 cursor-nesw-resize rounded-full border-2 border-[#231600] bg-[#F7E7B4] opacity-0 shadow transition group-hover:opacity-100"
+                          />
+                          <div
+                            onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'sw')}
+                            className="absolute -bottom-1.5 -left-1.5 z-30 h-3.5 w-3.5 cursor-nesw-resize rounded-full border-2 border-[#231600] bg-[#F7E7B4] opacity-0 shadow transition group-hover:opacity-100"
+                          />
+                          <div
+                            onPointerDown={(e) => handleHeroPointerDown(e, sIdx, slot, 'se')}
+                            className="absolute -bottom-1.5 -right-1.5 z-30 h-4 w-4 cursor-nwse-resize rounded-full border-2 border-[#231600] bg-[#F7E7B4] shadow transition hover:scale-125"
+                          />
+                        </div>
+                      )
+                    })}
+
+                    {/* LAYER 2 (FLOATING ABOVE CARDS): Hero Text & CTA */}
+                    <div className="pointer-events-none relative z-30 flex min-h-[420px] items-center p-6 sm:min-h-[460px] sm:p-10">
+                      <div
+                        onClick={() => setEditor({ type: 'hero' })}
+                        className="pointer-events-auto max-w-md cursor-pointer space-y-3 rounded-2xl border border-transparent bg-black/25 p-4 backdrop-blur-[2px] transition hover:border-[#F7E7B4]/60 hover:bg-black/40"
+                        title="คลิกเพื่อแก้ไขข้อความ Hero (รูปภาพสามารถลากไปไว้ด้านหลังข้อความนี้ได้)"
+                      >
+                        <span className="metallic-silver-foil inline-flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-bold text-[#1E1B18]">
+                          <Sparkles className="h-3 w-3 text-[#8A652A]" />
+                          {String(sec.badge || '').replace('{count}', String(products.length))}
+                        </span>
+                        <h2 className="font-headline text-2xl font-bold leading-tight drop-shadow sm:text-3xl">
+                          <span className="text-white">{sec.titleLine1}</span>
+                          <br />
+                          <span className="metallic-gold-text">{sec.titleLine2}</span>
+                        </h2>
+                        <p className="text-xs leading-relaxed text-[#E5E7EB] drop-shadow-xs">{sec.subtitle}</p>
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          <span className="metallic-gold-foil inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-xs font-bold text-[#231600]">
+                            {sec.primaryBtnText} <ArrowRight className="h-3.5 w-3.5" />
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-semibold text-white">
+                            {sec.secondaryBtnText}
+                          </span>
+                        </div>
                       </div>
                     </div>
+                  </div>
+
+                  {/* Hero Canvas Quick Toolbar */}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {(sec.featuredSlots || []).length < 6 && (
+                      <button
+                        type="button"
+                        onClick={handleAddHeroSlot}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-champagne bg-secondary-container/40 px-3.5 py-2 text-xs font-bold text-on-secondary-container transition hover:bg-secondary-container"
+                      >
+                        <Plus className="h-4 w-4" />
+                        เพิ่มการ์ดรูปใน Hero ({(sec.featuredSlots || []).length}/6)
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleAutoArrangeHeroSlots}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-outline-variant bg-white px-3 py-2 text-[11px] font-semibold text-on-surface hover:border-primary"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      จัดเรียงฝั่งขวาอัตโนมัติ
+                    </button>
+                    <span className="ml-auto text-[11px] text-on-surface-variant">
+                      💡 ลากรูปไปวางด้านหลังข้อความ หรือยืดให้เต็ม 100% เป็นภาพพื้นหลังได้เลย
+                    </span>
                   </div>
                 </div>
               )}
@@ -1215,11 +1216,15 @@ export default function AdminHomepageTab({
                 return (
                   <>
                     <div className="rounded-xl border border-outline-variant bg-surface-container-low p-3">
-                      <div className="mb-2 flex items-center justify-between text-[11px] font-bold">
-                        <span>ตำแหน่งและขนาด (%) — หรือลากขยับ/ย่อ-ขยายบนกรอบได้โดยตรง</span>
-                        <span className="font-mono text-secondary">
-                          X:{Math.round(rect.x)}% Y:{Math.round(rect.y)}% · {Math.round(rect.w)}%×{Math.round(rect.h)}%
-                        </span>
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
+                        <span>ตำแหน่งและขนาด (%)</span>
+                        <button
+                          type="button"
+                          onClick={() => setSlot({ x: 0, y: 0, w: 100, h: 100 })}
+                          className="cursor-pointer rounded-md border border-champagne bg-secondary-container/70 px-2.5 py-0.5 text-[10.5px] font-bold text-on-secondary-container hover:bg-secondary-container"
+                        >
+                          ขยายเต็มกรอบ (ทำภาพพื้นหลัง)
+                        </button>
                       </div>
                       <div className="grid grid-cols-4 gap-2 text-xs">
                         <div>

@@ -157,12 +157,12 @@ export default function StorefrontView({
       fallbackPool.find((p) => p.category === 'top') || fallbackPool[2],
     ]
     const defaultRects = [
-      { x: 0, y: 0, w: 48, h: 100 },
-      { x: 52, y: 0, w: 48, h: 48 },
-      { x: 52, y: 52, w: 48, h: 48 },
-      { x: 0, y: 52, w: 48, h: 48 },
-      { x: 25, y: 25, w: 48, h: 48 },
-      { x: 10, y: 10, w: 48, h: 48 },
+      { x: 52, y: 8, w: 22, h: 84 },
+      { x: 76, y: 8, w: 21, h: 40 },
+      { x: 76, y: 52, w: 21, h: 40 },
+      { x: 28, y: 52, w: 22, h: 40 },
+      { x: 28, y: 8, w: 22, h: 40 },
+      { x: 4, y: 10, w: 24, h: 80 },
     ]
     return (cfg.sections.hero.featuredSlots || []).map((slot, idx) => {
       const picked = slot.productId ? products.find((p) => p.id === slot.productId) : null
@@ -269,17 +269,74 @@ export default function StorefrontView({
       return (
         <section
           key="hero"
-          className="glitter-hero-bg relative overflow-hidden rounded-[22px] border border-[#D4AF6A]/40 px-4 py-7 text-white shadow-[0_20px_50px_-20px_rgba(21,19,17,0.65)] sm:rounded-[28px] sm:px-10 sm:py-10 lg:px-14 lg:py-14"
+          className="glitter-hero-bg relative overflow-hidden rounded-[22px] border border-[#D4AF6A]/40 text-white shadow-[0_20px_50px_-20px_rgba(21,19,17,0.65)] sm:rounded-[28px] lg:min-h-[460px]"
         >
           <div className="glitter-stardust pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
-          <SparkleStar className="star-twinkle-1 pointer-events-none absolute left-[8%] top-[14%] h-4 w-4 text-[#FFF3CA]" />
-          <SparkleStar className="star-twinkle-2 pointer-events-none absolute left-[44%] top-[12%] h-5 w-5 text-[#E5E7EB]" />
-          <SparkleStar className="star-twinkle-3 pointer-events-none absolute right-[10%] top-[18%] h-4 w-4 text-[#F7E7B4]" />
-          <SparkleStar className="star-twinkle-4 pointer-events-none absolute bottom-[18%] left-[36%] h-3.5 w-3.5 text-[#D4AF6A]" />
-          <SparkleStar className="star-twinkle-2 pointer-events-none absolute bottom-[22%] right-[6%] h-5 w-5 text-white/80" />
+          <SparkleStar className="star-twinkle-1 pointer-events-none absolute left-[8%] top-[14%] z-20 h-4 w-4 text-[#FFF3CA]" />
+          <SparkleStar className="star-twinkle-2 pointer-events-none absolute left-[44%] top-[12%] z-20 h-5 w-5 text-[#E5E7EB]" />
+          <SparkleStar className="star-twinkle-3 pointer-events-none absolute right-[10%] top-[18%] z-20 h-4 w-4 text-[#F7E7B4]" />
+          <SparkleStar className="star-twinkle-4 pointer-events-none absolute bottom-[18%] left-[36%] z-20 h-3.5 w-3.5 text-[#D4AF6A]" />
+          <SparkleStar className="star-twinkle-2 pointer-events-none absolute bottom-[22%] right-[6%] z-20 h-5 w-5 text-white/80" />
 
-          <div className="relative z-10 grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            <div className="flex flex-col items-start gap-4 lg:col-span-6">
+          {/* Desktop Full-Bleed Hero Freeform Cards Layer (can sit behind text!) */}
+          <div className="pointer-events-none absolute inset-0 hidden lg:block">
+            {heroSlots.map((slot, sIdx) =>
+              slot.image ? (
+                <button
+                  key={slot.id}
+                  type="button"
+                  onClick={() => slot.product && onOpenProduct(slot.product)}
+                  style={{
+                    left: `${slot.x}%`,
+                    top: `${slot.y}%`,
+                    width: `${slot.w}%`,
+                    height: `${slot.h}%`,
+                    zIndex: 10 + sIdx,
+                  }}
+                  className={`group pointer-events-auto absolute cursor-pointer overflow-hidden bg-white/10 p-1.5 text-left transition hover:z-20 hover:-translate-y-1 ${
+                    slot.w >= 90 && slot.h >= 90
+                      ? 'rounded-none border-0 p-0'
+                      : sIdx === 0
+                      ? 'rounded-[22px] border-2 border-[#D4AF6A]/70 shadow-[0_18px_40px_-12px_rgba(212,175,106,0.45)]'
+                      : sIdx === 1
+                      ? 'rounded-[20px] border-2 border-[#E5E7EB]/70 shadow-lg'
+                      : 'rounded-[20px] border-2 border-[#F7E7B4]/60 shadow-lg'
+                  }`}
+                >
+                  <div className={`relative h-full w-full overflow-hidden ${slot.w >= 90 && slot.h >= 90 ? '' : 'rounded-[14px]'}`}>
+                    <img
+                      src={slot.image}
+                      alt={slot.name}
+                      className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-105"
+                    />
+                    {!(slot.w >= 90 && slot.h >= 90) && (
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#151311]/90 via-[#151311]/40 to-transparent p-2.5 sm:p-3">
+                        {slot.badgeText && (
+                          <span className="metallic-gold-foil inline-block rounded-full px-2 py-0.5 text-[10px] font-bold">
+                            {slot.badgeText}
+                          </span>
+                        )}
+                        {slot.name && (
+                          <p className="mt-0.5 line-clamp-1 text-[11px] font-semibold text-white sm:text-xs">
+                            {slot.name}
+                          </p>
+                        )}
+                        {slot.price > 0 && (
+                          <p className="font-mono text-[11px] font-bold text-[#F7E7B4] sm:text-xs">
+                            {formatTHB(slot.price)}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </button>
+              ) : null,
+            )}
+          </div>
+
+          {/* Foreground Hero Text & CTA (Always crisp & above cards) */}
+          <div className="pointer-events-none relative z-30 flex flex-col gap-6 px-4 py-7 sm:px-10 sm:py-10 lg:min-h-[460px] lg:justify-center lg:px-14 lg:py-14">
+            <div className="pointer-events-auto flex max-w-xl flex-col items-start gap-4">
               {sec.badge && (
                 <span className="metallic-silver-foil inline-flex items-center gap-1.5 rounded-full border border-white/80 px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#1E1B18] shadow-sm">
                   <Sparkles className="h-3.5 w-3.5 text-[#8A652A]" />
@@ -287,7 +344,7 @@ export default function StorefrontView({
                 </span>
               )}
 
-              <h1 className="font-headline text-3xl font-bold leading-[1.18] tracking-tight sm:text-4xl lg:text-[44px]">
+              <h1 className="font-headline text-3xl font-bold leading-[1.18] tracking-tight drop-shadow sm:text-4xl lg:text-[44px]">
                 <span className="text-white">{sec.titleLine1}</span>
                 {sec.titleLine2 && (
                   <>
@@ -298,7 +355,7 @@ export default function StorefrontView({
               </h1>
 
               {sec.subtitle && (
-                <p className="max-w-lg text-sm leading-relaxed text-[#DCDDE2]">{sec.subtitle}</p>
+                <p className="max-w-lg text-sm leading-relaxed text-[#E5E7EB] drop-shadow-xs">{sec.subtitle}</p>
               )}
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -333,61 +390,36 @@ export default function StorefrontView({
               </div>
             </div>
 
-            <div className="relative flex items-center justify-center lg:col-span-6">
-              <div className="relative h-[320px] w-full max-w-md sm:h-[390px] sm:max-w-lg">
-                {heroSlots.map((slot, sIdx) =>
-                  slot.image ? (
-                    <button
-                      key={slot.id}
-                      type="button"
-                      onClick={() => slot.product && onOpenProduct(slot.product)}
-                      style={{
-                        left: `${slot.x}%`,
-                        top: `${slot.y}%`,
-                        width: `${slot.w}%`,
-                        height: `${slot.h}%`,
-                        zIndex: 10 + sIdx,
-                      }}
-                      className={`group absolute cursor-pointer overflow-hidden bg-white/10 p-1.5 text-left transition hover:z-30 hover:-translate-y-1 ${
-                        sIdx === 0
-                          ? 'rounded-[22px] border-2 border-[#D4AF6A]/70 shadow-[0_18px_40px_-12px_rgba(212,175,106,0.45)]'
-                          : sIdx === 1
-                          ? 'rounded-[20px] border-2 border-[#E5E7EB]/70 shadow-lg'
-                          : 'rounded-[20px] border-2 border-[#F7E7B4]/60 shadow-lg'
-                      }`}
-                    >
-                      <div className="relative h-full w-full overflow-hidden rounded-[14px]">
-                        <img
-                          src={slot.image}
-                          alt={slot.name}
-                          className="h-full w-full object-cover object-center transition duration-500 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#151311]/90 via-[#151311]/40 to-transparent p-2.5 sm:p-3">
-                          {slot.badgeText && (
-                            <span className="metallic-gold-foil inline-block rounded-full px-2 py-0.5 text-[10px] font-bold">
-                              {slot.badgeText}
-                            </span>
-                          )}
-                          {slot.name && (
-                            <p className="mt-0.5 line-clamp-1 text-[11px] font-semibold text-white sm:text-xs">
-                              {slot.name}
-                            </p>
-                          )}
-                          {slot.price > 0 && (
-                            <p className="font-mono text-[11px] font-bold text-[#F7E7B4] sm:text-xs">
-                              {formatTHB(slot.price)}
-                            </p>
-                          )}
-                        </div>
+            {/* Mobile / Tablet Responsive Cards Row (< lg) */}
+            <div className="pointer-events-auto grid grid-cols-2 gap-3 sm:grid-cols-3 lg:hidden">
+              {heroSlots.map((slot) =>
+                slot.image ? (
+                  <button
+                    key={`mob-${slot.id}`}
+                    type="button"
+                    onClick={() => slot.product && onOpenProduct(slot.product)}
+                    className="group relative aspect-[4/5] cursor-pointer overflow-hidden rounded-[18px] border-2 border-[#D4AF6A]/65 bg-white/10 p-1 text-left"
+                  >
+                    <div className="relative h-full w-full overflow-hidden rounded-[13px]">
+                      <img
+                        src={slot.image}
+                        alt={slot.name}
+                        className="h-full w-full object-cover object-center"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#151311]/90 to-transparent p-2">
+                        {slot.name && <p className="line-clamp-1 text-[11px] font-semibold text-white">{slot.name}</p>}
+                        {slot.price > 0 && (
+                          <p className="font-mono text-[11px] font-bold text-[#F7E7B4]">{formatTHB(slot.price)}</p>
+                        )}
                       </div>
-                    </button>
-                  ) : null,
-                )}
-              </div>
+                    </div>
+                  </button>
+                ) : null,
+              )}
             </div>
           </div>
 
-          <div className="pointer-events-none absolute inset-x-0 -bottom-px h-5 overflow-hidden" aria-hidden="true">
+          <div className="pointer-events-none absolute inset-x-0 -bottom-px z-30 h-5 overflow-hidden" aria-hidden="true">
             <svg viewBox="0 0 1440 40" preserveAspectRatio="none" className="h-full w-full fill-[#F4F4F6]">
               <path d="M0,40 C480,0 960,0 1440,40 L1440,40 L0,40 Z" />
             </svg>

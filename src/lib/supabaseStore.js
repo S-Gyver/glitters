@@ -84,9 +84,9 @@ export const DEFAULT_HOMEPAGE_CONFIG = {
       primaryBtnText: 'ช้อปเลยตอนนี้',
       secondaryBtnText: 'ดูโปรโมชันวันนี้',
       featuredSlots: [
-        { id: 'slot-1', productId: '', customImageUrl: '', badgeText: 'BEST SELLER', x: 0, y: 0, w: 48, h: 100 },
-        { id: 'slot-2', productId: '', customImageUrl: '', badgeText: '', x: 52, y: 0, w: 48, h: 48 },
-        { id: 'slot-3', productId: '', customImageUrl: '', badgeText: '', x: 52, y: 52, w: 48, h: 48 },
+        { id: 'slot-1', productId: '', customImageUrl: '', badgeText: 'BEST SELLER', x: 52, y: 8, w: 22, h: 84 },
+        { id: 'slot-2', productId: '', customImageUrl: '', badgeText: '', x: 76, y: 8, w: 21, h: 40 },
+        { id: 'slot-3', productId: '', customImageUrl: '', badgeText: '', x: 76, y: 52, w: 21, h: 40 },
       ],
     },
     categories: {
