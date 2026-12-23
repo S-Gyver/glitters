@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { MessageCircle, X } from 'lucide-react'
+import { LogOut, Mail, MessageCircle, Phone, ShieldCheck, User, X } from 'lucide-react'
 import {
   DEFAULT_STORE_SETTINGS,
   STORE_KEYS,
+  WG_SUPABASE_KEY,
+  WG_SUPABASE_URL,
   fetchRawCloudProducts,
   fetchSettingValue,
   formatTHB,
@@ -10,9 +12,12 @@ import {
   saveRawCloudProducts,
   saveSettingValue,
 } from './lib/supabaseStore'
+import AuthModal from './components/AuthModal'
 import ProductDetailPage from './components/ProductDetailPage'
 import StorefrontView from './components/StorefrontView'
 import AdminLayout from './components/admin/AdminLayout'
+
+const AUTH_STORAGE_KEY = 'wg_current_user_v1'
 
 const INITIAL_VOUCHERS = [
   { id: 'v1', code: 'GLITTER200', title: 'ส่วนลด ฿200', desc: 'เมื่อช้อปครบ ฿1,500 ขึ้นไป', discount: 200, minSpend: 1500, claimed: false },
@@ -36,6 +41,18 @@ export default function App() {
   const [vouchers, setVouchers] = useState(INITIAL_VOUCHERS)
   const [storeSettings, setStoreSettings] = useState(DEFAULT_STORE_SETTINGS)
   const [loading, setLoading] = useState(true)
+
+  // Member auth state
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const raw = localStorage.getItem(AUTH_STORAGE_KEY)
+      return raw ? JSON.parse(raw) : null
+    } catch {
+      return null
+    }
+  })
+  const [authOpen, setAuthOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
 
   // Storefront UI state
   const [wishlist, setWishlist] = useState([])
@@ -192,6 +209,113 @@ export default function App() {
     }
   }
 
+  const handleLoginSuccess = useCallback((userObj) => {
+    if (!userObj) return
+    const safeUser = {
+      id: userObj.id,
+      name: userObj.name,
+      email: userObj.email || '',
+      phone: userObj.phone || '',
+      avatar: userObj.avatar || '',
+      role: userObj.role || 'Member',
+      provider: userObj.provider || 'email',
+    }
+    setCurrentUser(safeUser)
+    try {
+      localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(safeUser))
+    } catch {
+      // ignore
+    }
+    showToast(`ยินดีต้อนรับคุณ ${safeUser.name}`)
+  }, [showToast])
+
+  const handleLogout = useCallback(() => {
+    setCurrentUser(null)
+    setAccountOpen(false)
+    try {
+      localStorage.removeItem(AUTH_STORAGE_KEY)
+    } catch {
+      // ignore
+    }
+    showToast('ออกจากระบบเรียบร้อยแล้ว')
+  }, [showToast])
+
+  const handleRegisterUser = async (newUser) => {
+    const latest = (await fetchSettingValue(STORE_KEYS.USERS, users)) || users
+    const list = Array.isArray(latest) ? latest : []
+    const next = [newUser, ...list]
+    setUsers(next)
+    await saveSettingValue(STORE_KEYS.USERS, next)
+  }
+
+  // ซิงค์ role ล่าสุดของ currentUser จากรายชื่อสมาชิกใน Supabase
+  useEffect(() => {
+    if (!currentUser?.id || !users.length) return
+    const fresh = users.find((u) => u.id === currentUser.id)
+    if (fresh && (fresh.role !== currentUser.role || fresh.name !== currentUser.name)) {
+      const updated = { ...currentUser, role: fresh.role || 'Member', name: fresh.name || currentUser.name }
+      setCurrentUser(updated)
+      try {
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(updated))
+      } catch {
+        // ignore
+      }
+    }
+  }, [users, currentUser])
+
+  // รับ Callback หลังเข้าสู่ระบบด้วย Google (Gmail) ผ่าน Supabase OAuth
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const hash = window.location.hash || ''
+    if (!hash.includes('access_token=')) return
+    const params = new URLSearchParams(hash.replace(/^#/, ''))
+    const accessToken = params.get('access_token')
+    if (!accessToken) return
+
+    let active = true
+    fetch(`${WG_SUPABASE_URL}/auth/v1/user`, {
+      headers: {
+        apikey: WG_SUPABASE_KEY,
+        Authorization: `Bearer ${accessToken}`,
+      },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(async (authUser) => {
+        if (!active || !authUser?.email) return
+        const emailLower = authUser.email.toLowerCase()
+        const meta = authUser.user_metadata || {}
+        const displayName = meta.full_name || meta.name || emailLower.split('@')[0]
+        const avatarUrl = meta.avatar_url || meta.picture || ''
+
+        const latest = (await fetchSettingValue(STORE_KEYS.USERS, [])) || []
+        const list = Array.isArray(latest) ? latest : []
+        let target = list.find((u) => String(u.email || '').toLowerCase() === emailLower)
+        if (!target) {
+          target = {
+            id: `usr-${Date.now().toString(36)}`,
+            name: displayName,
+            email: emailLower,
+            phone: '',
+            avatar: avatarUrl,
+            provider: 'google',
+            role: 'Member',
+            status: 'active',
+            createdAt: new Date().toISOString(),
+          }
+          const next = [target, ...list]
+          setUsers(next)
+          await saveSettingValue(STORE_KEYS.USERS, next).catch(() => {})
+        }
+        handleLoginSuccess(target)
+        window.history.replaceState({}, '', window.location.pathname + window.location.search)
+      })
+      .catch(() => {})
+
+    return () => {
+      active = false
+    }
+  }, [handleLoginSuccess])
+
   const handleSaveVouchers = async (next) => {
     setVouchers(next)
     try {
@@ -263,7 +387,9 @@ export default function App() {
     if (cart.length === 0) return
     const newOrder = {
       id: `WG-${Date.now().toString().slice(-6)}`,
-      customerName: 'ลูกค้าหน้าเว็บ',
+      customerName: currentUser?.name || 'ลูกค้าหน้าเว็บ',
+      customerEmail: currentUser?.email || '',
+      customerPhone: currentUser?.phone || '',
       items: cart,
       total: cartTotal,
       status: 'pending',
@@ -369,7 +495,8 @@ export default function App() {
           onToggleWish={toggleWish}
           onOpenCart={() => setCartOpen(true)}
           onOpenWish={() => setWishOpen(true)}
-          onOpenAdmin={() => setViewMode('admin')}
+          currentUser={currentUser}
+          onOpenAdmin={() => (currentUser ? setAccountOpen(true) : setAuthOpen(true))}
           onNotify={showToast}
         />
       ) : (
@@ -386,10 +513,114 @@ export default function App() {
           onOpenCart={() => setCartOpen(true)}
           onOpenWish={() => setWishOpen(true)}
           onOpenChat={() => setChatOpen(true)}
-          onOpenAdmin={() => setViewMode('admin')}
+          currentUser={currentUser}
+          onOpenAdmin={() => (currentUser ? setAccountOpen(true) : setAuthOpen(true))}
           onSyncAll={() => syncAllFromSupabase(true)}
           onClaimPromo={handleClaimPromo}
         />
+      )}
+
+      {/* Auth Modal (เข้าสู่ระบบ / สมัครสมาชิกด้วย Email, เบอร์โทร, Google) */}
+      <AuthModal
+        open={authOpen}
+        users={users}
+        onClose={() => setAuthOpen(false)}
+        onLoginSuccess={handleLoginSuccess}
+        onRegisterUser={handleRegisterUser}
+        onOpenAdminDirect={() => setViewMode('admin')}
+      />
+
+      {/* Member Account Modal */}
+      {accountOpen && currentUser && (
+        <div
+          onClick={() => setAccountOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C160E]/65 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm overflow-hidden rounded-3xl border border-[#D4AF6A]/45 bg-[#FFFDF9] text-[#1E1B18] shadow-2xl"
+          >
+            <div className="relative bg-gradient-to-r from-[#1E1B18] via-[#2B2318] to-[#1E1B18] px-6 py-5 text-[#F7E7B4]">
+              <button
+                type="button"
+                onClick={() => setAccountOpen(false)}
+                className="absolute right-4 top-4 cursor-pointer rounded-full p-1 text-[#F7E7B4]/75 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <div className="flex items-center gap-3">
+                {currentUser.avatar ? (
+                  <img
+                    src={currentUser.avatar}
+                    alt={currentUser.name}
+                    className="h-12 w-12 rounded-full border-2 border-[#D4AF6A] object-cover"
+                  />
+                ) : (
+                  <div className="metallic-gold-foil flex h-12 w-12 items-center justify-center rounded-full text-base font-bold text-[#231600]">
+                    {(currentUser.name || 'M').slice(0, 1).toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="truncate text-base font-bold text-white">{currentUser.name}</div>
+                  <span className="mt-0.5 inline-block rounded-full border border-[#D4AF6A]/60 bg-[#D4AF6A]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#F7E7B4]">
+                    {currentUser.role || 'Member'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-3 p-5 text-xs">
+              <div className="space-y-2 rounded-2xl border border-[#EAE2D0] bg-[#FAF7F0] p-3.5">
+                <div className="flex items-center gap-2 text-[#5C5347]">
+                  <User className="h-3.5 w-3.5 text-[#B68D40]" />
+                  <span>ชื่อบัญชี:</span>
+                  <span className="ml-auto font-bold text-[#1E1B18]">{currentUser.name}</span>
+                </div>
+                {currentUser.email && (
+                  <div className="flex items-center gap-2 text-[#5C5347]">
+                    <Mail className="h-3.5 w-3.5 text-[#B68D40]" />
+                    <span>อีเมล:</span>
+                    <span className="ml-auto truncate font-mono text-[11px] font-semibold text-[#1E1B18]">
+                      {currentUser.email}
+                    </span>
+                  </div>
+                )}
+                {currentUser.phone && (
+                  <div className="flex items-center gap-2 text-[#5C5347]">
+                    <Phone className="h-3.5 w-3.5 text-[#B68D40]" />
+                    <span>เบอร์โทร:</span>
+                    <span className="ml-auto font-mono text-[11px] font-semibold text-[#1E1B18]">
+                      {currentUser.phone}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {(currentUser.role || '').toLowerCase() === 'admin' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAccountOpen(false)
+                    setViewMode('admin')
+                  }}
+                  className="metallic-gold-foil flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold text-[#231600] shadow-xs"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  เข้าสู่หน้าหลังบ้าน (Admin)
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 py-2.5 text-xs font-bold text-red-700 transition hover:bg-red-100"
+              >
+                <LogOut className="h-4 w-4" />
+                ออกจากระบบ
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Cart Drawer */}
