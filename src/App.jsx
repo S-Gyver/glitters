@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { LogOut, Mail, MessageCircle, Package, Phone, Save, ShieldCheck, User, X } from 'lucide-react'
+import { MessageCircle, X } from 'lucide-react'
 import {
   DEFAULT_STORE_SETTINGS,
   STORE_KEYS,
@@ -13,6 +13,7 @@ import {
   saveSettingValue,
 } from './lib/supabaseStore'
 import AuthModal from './components/AuthModal'
+import ProfilePage from './components/ProfilePage'
 import ProductDetailPage from './components/ProductDetailPage'
 import StorefrontView from './components/StorefrontView'
 import AdminLayout from './components/admin/AdminLayout'
@@ -52,11 +53,7 @@ export default function App() {
     }
   })
   const [authOpen, setAuthOpen] = useState(false)
-  const [accountOpen, setAccountOpen] = useState(false)
-  const [ordersModalOpen, setOrdersModalOpen] = useState(false)
-  const [profileName, setProfileName] = useState('')
-  const [profilePhone, setProfilePhone] = useState('')
-  const [savingProfile, setSavingProfile] = useState(false)
+  const [profileInitialTab, setProfileInitialTab] = useState('profile')
 
   // Storefront UI state
   const [wishlist, setWishlist] = useState([])
@@ -235,7 +232,7 @@ export default function App() {
 
   const handleLogout = useCallback(() => {
     setCurrentUser(null)
-    setAccountOpen(false)
+    setViewMode((prev) => (prev === 'profile' ? 'store' : prev))
     try {
       localStorage.removeItem(AUTH_STORAGE_KEY)
     } catch {
@@ -387,43 +384,38 @@ export default function App() {
   const claimedDiscount = vouchers.find((v) => v.claimed && cartSubtotal >= (v.minSpend || 0))?.discount || 0
   const cartTotal = Math.max(0, cartSubtotal - claimedDiscount)
 
-  const handleOpenProfile = () => {
+  const handleOpenProfile = (tab = 'profile') => {
     if (!currentUser) {
       setAuthOpen(true)
       return
     }
-    setProfileName(currentUser.name || '')
-    setProfilePhone(currentUser.phone || '')
-    setAccountOpen(true)
+    setProfileInitialTab(tab)
+    setViewMode('profile')
   }
 
-  const handleSaveProfile = async (e) => {
-    e.preventDefault()
-    if (!currentUser?.id || !profileName.trim()) return
-    setSavingProfile(true)
+  const handleSaveProfilePatch = async (patch) => {
+    if (!currentUser?.id) return
     try {
-      const updatedUser = {
-        ...currentUser,
-        name: profileName.trim(),
-        phone: profilePhone.trim(),
-      }
-      const nextUsers = users.map((u) =>
-        u.id === currentUser.id ? { ...u, name: updatedUser.name, phone: updatedUser.phone } : u
-      )
+      const nextUsers = users.map((u) => (u.id === currentUser.id ? { ...u, ...patch } : u))
       setUsers(nextUsers)
       await saveSettingValue(STORE_KEYS.USERS, nextUsers)
+
+      const updatedUser = {
+        ...currentUser,
+        ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
+        ...(patch.address !== undefined ? { address: patch.address } : {}),
+        ...(patch.avatar !== undefined ? { avatar: patch.avatar } : {}),
+      }
       setCurrentUser(updatedUser)
       try {
         localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(updatedUser))
       } catch {
         // ignore
       }
-      setAccountOpen(false)
       showToast('บันทึกข้อมูลโปรไฟล์เรียบร้อยแล้ว')
     } catch (err) {
       showToast(`บันทึกไม่สำเร็จ: ${err.message}`)
-    } finally {
-      setSavingProfile(false)
     }
   }
 
@@ -533,6 +525,36 @@ export default function App() {
     )
   }
 
+  // ===== RENDER PROFILE PAGE MODE =====
+  if (viewMode === 'profile' && currentUser) {
+    const fullRecord = users.find((u) => u.id === currentUser.id) || currentUser
+    const wishedProducts = products.filter((p) => wishlist.includes(p.id))
+    return (
+      <>
+        <ProfilePage
+          currentUser={currentUser}
+          fullUserRecord={fullRecord}
+          initialTab={profileInitialTab}
+          myOrders={myOrders}
+          wishedProducts={wishedProducts}
+          onBackToStore={() => setViewMode('store')}
+          onOpenProduct={(prod) => {
+            setViewMode('store')
+            handleOpenProduct(prod)
+          }}
+          onSaveProfile={handleSaveProfilePatch}
+          onOpenAdmin={() => setViewMode('admin')}
+          onLogout={handleLogout}
+        />
+        {toast && (
+          <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-sm border border-champagne/50 bg-primary px-5 py-2.5 text-xs font-medium text-on-primary shadow-xl">
+            {toast}
+          </div>
+        )}
+      </>
+    )
+  }
+
   // ===== RENDER STOREFRONT / PRODUCT DETAIL PAGE MODE =====
   return (
     <>
@@ -551,8 +573,8 @@ export default function App() {
           onOpenWish={() => setWishOpen(true)}
           currentUser={currentUser}
           onOpenAuth={() => setAuthOpen(true)}
-          onOpenProfile={handleOpenProfile}
-          onOpenOrders={() => setOrdersModalOpen(true)}
+          onOpenProfile={() => handleOpenProfile('profile')}
+          onOpenOrders={() => handleOpenProfile('orders')}
           onOpenAdmin={() => setViewMode('admin')}
           onLogout={handleLogout}
           onNotify={showToast}
@@ -573,8 +595,8 @@ export default function App() {
           onOpenChat={() => setChatOpen(true)}
           currentUser={currentUser}
           onOpenAuth={() => setAuthOpen(true)}
-          onOpenProfile={handleOpenProfile}
-          onOpenOrders={() => setOrdersModalOpen(true)}
+          onOpenProfile={() => handleOpenProfile('profile')}
+          onOpenOrders={() => handleOpenProfile('orders')}
           onOpenAdmin={() => setViewMode('admin')}
           onLogout={handleLogout}
           onSyncAll={() => syncAllFromSupabase(true)}
@@ -591,179 +613,6 @@ export default function App() {
         onRegisterUser={handleRegisterUser}
         onOpenAdminDirect={() => setViewMode('admin')}
       />
-
-      {/* Member Account Modal */}
-      {accountOpen && currentUser && (
-        <div
-          onClick={() => setAccountOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C160E]/65 p-4 backdrop-blur-xs"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm overflow-hidden rounded-3xl border border-[#D4AF6A]/45 bg-[#FFFDF9] text-[#1E1B18] shadow-2xl"
-          >
-            <div className="relative bg-gradient-to-r from-[#1E1B18] via-[#2B2318] to-[#1E1B18] px-6 py-5 text-[#F7E7B4]">
-              <button
-                type="button"
-                onClick={() => setAccountOpen(false)}
-                className="absolute right-4 top-4 cursor-pointer rounded-full p-1 text-[#F7E7B4]/75 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-              <div className="flex items-center gap-3">
-                {currentUser.avatar ? (
-                  <img
-                    src={currentUser.avatar}
-                    alt={currentUser.name}
-                    className="h-12 w-12 rounded-full border-2 border-[#D4AF6A] object-cover"
-                  />
-                ) : (
-                  <div className="metallic-gold-foil flex h-12 w-12 items-center justify-center rounded-full text-base font-bold text-[#231600]">
-                    {(currentUser.name || 'M').slice(0, 1).toUpperCase()}
-                  </div>
-                )}
-                <div className="min-w-0">
-                  <div className="truncate text-base font-bold text-white">{currentUser.name}</div>
-                  <span className="mt-0.5 inline-block rounded-full border border-[#D4AF6A]/60 bg-[#D4AF6A]/20 px-2.5 py-0.5 text-[10px] font-bold text-[#F7E7B4]">
-                    {currentUser.role || 'Member'}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <form onSubmit={handleSaveProfile} className="space-y-3 p-5 text-xs">
-              <div>
-                <label className="mb-1 flex items-center gap-1.5 font-semibold text-[#5C5347]">
-                  <User className="h-3.5 w-3.5 text-[#B68D40]" />
-                  ชื่อ-นามสกุล / ชื่อเล่น
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={profileName}
-                  onChange={(e) => setProfileName(e.target.value)}
-                  className="w-full rounded-xl border border-[#DDD4BF] bg-[#FAF7F0] px-3 py-2 text-xs outline-none focus:border-[#B68D40] focus:bg-white"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 flex items-center gap-1.5 font-semibold text-[#5C5347]">
-                  <Phone className="h-3.5 w-3.5 text-[#B68D40]" />
-                  เบอร์โทรศัพท์
-                </label>
-                <input
-                  type="tel"
-                  value={profilePhone}
-                  onChange={(e) => setProfilePhone(e.target.value)}
-                  placeholder="0812345678"
-                  className="w-full rounded-xl border border-[#DDD4BF] bg-[#FAF7F0] px-3 py-2 text-xs outline-none focus:border-[#B68D40] focus:bg-white"
-                />
-              </div>
-
-              {currentUser.email && (
-                <div className="flex items-center gap-2 rounded-xl border border-[#EAE2D0] bg-[#FAF7F0] px-3 py-2 text-[#5C5347]">
-                  <Mail className="h-3.5 w-3.5 text-[#B68D40]" />
-                  <span>อีเมล:</span>
-                  <span className="ml-auto truncate font-mono text-[11px] font-semibold text-[#1E1B18]">
-                    {currentUser.email}
-                  </span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={savingProfile}
-                className="metallic-gold-foil flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold text-[#231600] shadow-xs disabled:opacity-50"
-              >
-                <Save className="h-4 w-4" />
-                {savingProfile ? 'กำลังบันทึก...' : 'บันทึกโปรไฟล์'}
-              </button>
-
-              {(currentUser.role || '').toLowerCase() === 'admin' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAccountOpen(false)
-                    setViewMode('admin')
-                  }}
-                  className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#D4AF6A] bg-[#FAF4E4] py-2.5 text-xs font-bold text-[#7A591C]"
-                >
-                  <ShieldCheck className="h-4 w-4" />
-                  เข้าสู่หน้าหลังบ้าน (Admin)
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50 py-2.5 text-xs font-bold text-red-700 transition hover:bg-red-100"
-              >
-                <LogOut className="h-4 w-4" />
-                ออกจากระบบ
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* My Orders Modal */}
-      {ordersModalOpen && currentUser && (
-        <div
-          onClick={() => setOrdersModalOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#1C160E]/65 p-4 backdrop-blur-xs"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-[#D4AF6A]/45 bg-[#FFFDF9] text-[#1E1B18] shadow-2xl"
-          >
-            <div className="flex items-center justify-between bg-gradient-to-r from-[#1E1B18] via-[#2B2318] to-[#1E1B18] px-5 py-4 text-[#F7E7B4]">
-              <div className="flex items-center gap-2">
-                <Package className="h-4 w-4 text-[#D4AF6A]" />
-                <h3 className="text-sm font-bold text-white">คำสั่งซื้อของฉัน ({myOrders.length})</h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOrdersModalOpen(false)}
-                className="cursor-pointer rounded-full p-1 text-[#F7E7B4]/75 hover:bg-white/10 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex-1 space-y-3 overflow-y-auto p-5 text-xs">
-              {myOrders.length === 0 ? (
-                <div className="py-10 text-center text-[#7D766F]">
-                  ยังไม่มีประวัติคำสั่งซื้อในบัญชีนี้
-                </div>
-              ) : (
-                myOrders.map((ord) => (
-                  <div
-                    key={ord.id}
-                    className="rounded-2xl border border-[#EAE2D0] bg-[#FAF7F0] p-3.5"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-mono font-bold text-[#1E1B18]">#{ord.id}</span>
-                      <span className="rounded-full bg-[#FDF6E3] px-2.5 py-0.5 text-[10px] font-bold text-[#8A652A]">
-                        {ord.status || 'pending'}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 flex items-center justify-between text-[#5C5347]">
-                      <span>{ord.items?.length || 0} รายการ</span>
-                      <span className="font-mono text-sm font-bold text-[#1E1B18]">
-                        {formatTHB(ord.total)}
-                      </span>
-                    </div>
-                    {ord.tracking && (
-                      <div className="mt-1.5 font-mono text-[11px] text-[#7A591C]">
-                        เลขพัสดุ: {ord.tracking}
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Cart Drawer */}
       {cartOpen && (
