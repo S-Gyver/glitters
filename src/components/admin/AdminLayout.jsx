@@ -4,6 +4,7 @@ import {
   DownloadCloud,
   Eye,
   LayoutDashboard,
+  LogOut,
   Package,
   Plus,
   RefreshCw,
@@ -43,6 +44,7 @@ export default function AdminLayout({
   vouchers,
   storeSettings,
   loading,
+  currentUser,
   onSyncAll,
   onAddProduct,
   onEditProduct,
@@ -54,6 +56,7 @@ export default function AdminLayout({
   onSaveVouchers,
   onSaveSettings,
   onOpenStorefront,
+  onLogout,
   initialTab = 'dashboard',
   onTabChange,
 }) {
@@ -214,7 +217,18 @@ export default function AdminLayout({
           })}
         </nav>
 
-        <div className="border-t border-primary-container p-4">
+        <div className="space-y-2 border-t border-primary-container p-4">
+          {currentUser && (
+            <div className="mb-2 flex items-center gap-2.5 rounded-lg border border-champagne/25 bg-primary-container/70 px-3 py-2">
+              <span className="metallic-gold-foil flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-[#231600]">
+                {(currentUser.name || 'A').slice(0, 1).toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs font-bold text-white">{currentUser.name}</div>
+                <div className="truncate text-[10px] text-gold-foil">ผู้ดูแลระบบ (Admin)</div>
+              </div>
+            </div>
+          )}
           <button
             type="button"
             onClick={onOpenStorefront}
@@ -223,6 +237,16 @@ export default function AdminLayout({
             <Eye className="h-4 w-4" />
             ดูหน้าร้านลูกค้า
           </button>
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-rose-500/30 bg-rose-500/10 py-2 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              ออกจากระบบ
+            </button>
+          )}
         </div>
       </aside>
 
@@ -255,6 +279,16 @@ export default function AdminLayout({
               <Eye className="h-3.5 w-3.5 text-gold-foil" />
               ดูหน้าร้าน
             </button>
+            {onLogout && (
+              <button
+                type="button"
+                onClick={onLogout}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 lg:hidden"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                ออก
+              </button>
+            )}
           </div>
         </header>
 
@@ -264,7 +298,7 @@ export default function AdminLayout({
             <button
               key={item.id}
               type="button"
-              onClick={() => setTab(item.id)}
+              onClick={() => handleSelectTab(item.id)}
               className={`shrink-0 cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold ${
                 tab === item.id
                   ? 'bg-primary text-gold-foil'

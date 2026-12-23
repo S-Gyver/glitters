@@ -268,6 +268,7 @@ export default function App() {
     const safeUser = {
       id: userObj.id,
       name: userObj.name,
+      username: userObj.username || '',
       email: userObj.email || '',
       phone: userObj.phone || '',
       avatar: userObj.avatar || '',
@@ -280,13 +281,31 @@ export default function App() {
     } catch {
       // ignore
     }
-    showToast(`ยินดีต้อนรับคุณ ${safeUser.name}`)
+    const isAdminLogin =
+      (safeUser.role || '').toLowerCase() === 'admin' ||
+      (safeUser.username || '').toLowerCase() === 'admin' ||
+      (safeUser.name || '').toLowerCase() === 'admin'
+    if (isAdminLogin) {
+      setAdminInitialTab('dashboard')
+      setActiveProduct(null)
+      setViewMode('admin')
+      if (typeof window !== 'undefined') {
+        window.history.pushState({ view: 'admin', tab: 'dashboard' }, '', '#admin')
+      }
+      showToast('เข้าสู่ระบบหลังบ้าน Admin เรียบร้อยแล้ว')
+    } else {
+      showToast(`ยินดีต้อนรับคุณ ${safeUser.name}`)
+    }
   }, [showToast])
 
   const handleLogout = useCallback(() => {
     setCurrentUser(null)
-    setViewMode((prev) => (prev === 'profile' ? 'store' : prev))
-    if (typeof window !== 'undefined' && window.location.hash.toLowerCase().startsWith('#profile')) {
+    setViewMode((prev) => (prev === 'profile' || prev === 'admin' ? 'store' : prev))
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.hash.toLowerCase().startsWith('#profile') ||
+        window.location.hash.toLowerCase().startsWith('#admin'))
+    ) {
       window.history.replaceState({}, '', window.location.pathname + window.location.search)
     }
     supabase.auth.signOut().catch(() => {})
@@ -682,6 +701,7 @@ export default function App() {
           vouchers={vouchers}
           storeSettings={storeSettings}
           loading={loading}
+          currentUser={currentUser}
           onSyncAll={() => syncAllFromSupabase(true)}
           onAddProduct={handleAddProduct}
           onEditProduct={handleEditProduct}
@@ -693,6 +713,7 @@ export default function App() {
           onSaveVouchers={handleSaveVouchers}
           onSaveSettings={handleSaveSettings}
           onOpenStorefront={handleBackToStore}
+          onLogout={handleLogout}
           initialTab={adminInitialTab}
           onTabChange={handleAdminTabChange}
         />
