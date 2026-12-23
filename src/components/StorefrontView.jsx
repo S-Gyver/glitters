@@ -149,16 +149,16 @@ export default function StorefrontView({
     document.getElementById('catalogSection')?.scrollIntoView({ behavior: 'smooth' })
   }
 
-  // Resolve 3 Hero slots from config (or smart auto-pick)
+  // Resolve Hero slots from config (supports 1–6 resizable Bento cards)
   const heroSlots = useMemo(() => {
     const autoDefaults = [
       fallbackPool.find((p) => p.category === 'dress') || fallbackPool[0],
       fallbackPool.find((p) => p.category === 'bag') || fallbackPool[1],
       fallbackPool.find((p) => p.category === 'top') || fallbackPool[2],
     ]
-    return (cfg.sections.hero.featuredSlots || []).slice(0, 3).map((slot, idx) => {
+    return (cfg.sections.hero.featuredSlots || []).map((slot, idx) => {
       const picked = slot.productId ? products.find((p) => p.id === slot.productId) : null
-      const prod = picked || autoDefaults[idx] || fallbackPool[idx]
+      const prod = picked || autoDefaults[idx] || fallbackPool[idx % Math.max(1, fallbackPool.length)]
       return {
         id: slot.id || `slot-${idx}`,
         product: prod || null,
@@ -166,6 +166,9 @@ export default function StorefrontView({
         name: prod?.name || '',
         price: prod?.price || 0,
         badgeText: slot.badgeText || '',
+        colSpan: slot.colSpan === 2 ? 2 : 1,
+        rowSpan: slot.rowSpan === 2 ? 2 : idx === 0 && slot.rowSpan === undefined ? 2 : 1,
+        heightPx: Number(slot.heightPx) || 0,
       }
     })
   }, [cfg.sections.hero.featuredSlots, fallbackPool, products])
@@ -321,19 +324,24 @@ export default function StorefrontView({
             </div>
 
             <div className="relative flex items-center justify-center lg:col-span-6">
-              <div className="relative grid w-full max-w-md grid-cols-2 gap-3.5 sm:max-w-lg">
+              <div className="relative grid w-full max-w-md auto-rows-[minmax(150px,auto)] grid-cols-2 gap-3.5 sm:max-w-lg">
                 {heroSlots.map((slot, sIdx) =>
                   slot.image ? (
                     <button
                       key={slot.id}
                       type="button"
                       onClick={() => slot.product && onOpenProduct(slot.product)}
+                      style={slot.heightPx > 0 ? { height: `${slot.heightPx}px` } : undefined}
                       className={`group relative cursor-pointer overflow-hidden bg-white/10 p-1.5 text-left transition hover:-translate-y-1 ${
+                        slot.colSpan === 2 ? 'col-span-2' : 'col-span-1'
+                      } ${slot.rowSpan === 2 ? 'row-span-2' : 'row-span-1'} ${
+                        !slot.heightPx ? (slot.rowSpan === 2 ? 'aspect-[3/4]' : 'aspect-square') : ''
+                      } ${
                         sIdx === 0
-                          ? 'row-span-2 aspect-[3/4] rounded-[22px] border-2 border-[#D4AF6A]/70 shadow-[0_18px_40px_-12px_rgba(212,175,106,0.45)]'
+                          ? 'rounded-[22px] border-2 border-[#D4AF6A]/70 shadow-[0_18px_40px_-12px_rgba(212,175,106,0.45)]'
                           : sIdx === 1
-                          ? 'aspect-square rounded-[20px] border-2 border-[#E5E7EB]/70 shadow-lg'
-                          : 'aspect-square rounded-[20px] border-2 border-[#F7E7B4]/60 shadow-lg'
+                          ? 'rounded-[20px] border-2 border-[#E5E7EB]/70 shadow-lg'
+                          : 'rounded-[20px] border-2 border-[#F7E7B4]/60 shadow-lg'
                       }`}
                     >
                       <div className={`relative h-full w-full overflow-hidden ${sIdx === 0 ? 'rounded-[16px]' : 'rounded-[14px]'}`}>
