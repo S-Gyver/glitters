@@ -930,14 +930,14 @@ export default function App() {
       <button
         type="button"
         onClick={() => setChatOpen((v) => !v)}
-        className="fixed bottom-5 right-5 z-40 inline-flex cursor-pointer items-center gap-2 rounded-full border border-champagne/60 bg-primary px-4 py-2.5 text-xs font-semibold text-on-primary shadow-xl hover:bg-primary-container"
+        className="fixed bottom-4 right-4 z-40 inline-flex cursor-pointer items-center gap-2 rounded-full border border-champagne/60 bg-primary px-3.5 py-2.5 text-xs font-semibold text-on-primary shadow-xl hover:bg-primary-container sm:bottom-5 sm:right-5 sm:px-4"
       >
         <MessageCircle className="h-4 w-4 text-gold-foil" />
-        แชทกับสไตลิสต์
+        <span className="hidden xs:inline sm:inline">แชทกับสไตลิสต์</span>
       </button>
 
       {chatOpen && (
-        <div className="fixed bottom-16 right-5 z-40 flex w-80 flex-col overflow-hidden rounded-sm border border-outline-variant bg-surface-container-lowest shadow-2xl">
+        <div className="fixed bottom-16 left-3 right-3 z-40 flex flex-col overflow-hidden rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-2xl sm:left-auto sm:right-5 sm:w-80 sm:rounded-sm">
           <div className="flex items-center justify-between bg-primary px-4 py-3 text-on-primary">
             <span className="font-display text-sm">{storeSettings.storeName}</span>
             <button type="button" onClick={() => setChatOpen(false)} className="cursor-pointer">
@@ -982,7 +982,7 @@ export default function App() {
       )}
 
       {toast && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-champagne/60 bg-primary px-5 py-2.5 text-xs font-medium text-gold-foil shadow-xl">
+        <div className="fixed bottom-6 left-1/2 z-50 max-w-[92vw] -translate-x-1/2 rounded-full border border-champagne/60 bg-primary px-5 py-2.5 text-center text-xs font-medium text-gold-foil shadow-xl">
           {toast}
         </div>
       )}

@@ -256,7 +256,7 @@ export default function AdminLayout({
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant bg-surface-container-lowest/95 px-5 py-3.5 backdrop-blur-xs">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2.5 border-b border-outline-variant bg-surface-container-lowest/95 px-3 py-3 backdrop-blur-xs sm:gap-3 sm:px-5 sm:py-3.5">
           <div>
             <h1 className="font-headline text-lg font-semibold text-on-surface">{activeNav.label}</h1>
             <p className="text-xs text-on-surface-variant">
@@ -314,7 +314,7 @@ export default function AdminLayout({
         </div>
 
         {/* Tab Content */}
-        <main className="flex-1 p-5">
+        <main className="flex-1 p-3 sm:p-5">
           {/* 1. DASHBOARD */}
           {tab === 'dashboard' && (
             <div className="space-y-5">

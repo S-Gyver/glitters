@@ -74,7 +74,7 @@ export default function UserMenuButton({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-12 z-50 w-72 overflow-hidden rounded-2xl border border-[#D4AF6A]/35 bg-[#1B1713]/98 p-2 text-[#F7F3EA] shadow-2xl backdrop-blur-md">
+        <div className="absolute right-0 top-12 z-50 w-[min(18rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-[#D4AF6A]/35 bg-[#1B1713]/98 p-2 text-[#F7F3EA] shadow-2xl backdrop-blur-md">
           {/* จัดการโปรไฟล์ */}
           <button
             type="button"

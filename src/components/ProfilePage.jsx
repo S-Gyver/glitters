@@ -476,8 +476,49 @@ export default function ProfilePage({
             </div>
           </div>
 
-          {/* Sidebar Nav */}
-          <nav className="flex-1 space-y-4 p-3">
+          {/* Mobile Horizontal Tab Bar (< md) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto px-3 py-2.5 md:hidden">
+            {[...accountNavItems, ...shopNavItems].map((item) => {
+              const Icon = item.icon
+              const active = activeTab === item.id
+              return (
+                <button
+                  key={`mob-${item.id}`}
+                  type="button"
+                  onClick={() => selectTab(item.id)}
+                  className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                    active
+                      ? 'bg-[#1E1B18] text-[#F7E7B4] shadow-xs'
+                      : 'border border-[#E5DEC9] bg-white text-[#5C5347]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              )
+            })}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={onOpenAdmin}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#B68D40] px-3 py-1.5 text-xs font-bold text-white"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>Admin</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onLogout}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>ออก</span>
+            </button>
+          </div>
+
+          {/* Desktop Sidebar Nav (md+) */}
+          <nav className="hidden flex-1 space-y-4 p-3 md:block">
             {/* กลุ่ม: บัญชีของฉัน */}
             <div className="space-y-1">
               <div className="px-3 pb-1 text-[11px] font-extrabold uppercase tracking-wider text-[#8A7D6B]">
@@ -544,8 +585,8 @@ export default function ProfilePage({
             )}
           </nav>
 
-          {/* Logout footer */}
-          <div className="border-t border-[#E5DEC9] p-3">
+          {/* Logout footer (Desktop) */}
+          <div className="hidden border-t border-[#E5DEC9] p-3 md:block">
             <button
               type="button"
               onClick={onLogout}
@@ -558,7 +599,7 @@ export default function ProfilePage({
         </aside>
 
         {/* MAIN CONTENT AREA */}
-        <main className="flex-1 px-5 py-8 sm:px-10 md:py-10">
+        <main className="flex-1 px-4 py-5 sm:px-8 md:py-10">
           <div className="mx-auto max-w-3xl space-y-6">
             {/* TAB 1: ข้อมูลของฉัน (Profile — สไตล์ Shopee) */}
             {activeTab === 'profile' && (

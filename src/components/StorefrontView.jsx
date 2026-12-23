@@ -244,22 +244,22 @@ export default function StorefrontView({
   return (
     <div id="top" className="flex min-h-screen flex-col bg-[#F4F4F6] text-[#1E1B18]">
       {/* ===== 1. FLOATING ROUNDED OBSIDIAN-GOLD HEADER (Gromuse Style) ===== */}
-      <header className="sticky top-0 z-30 bg-[#F4F4F6]/90 px-3 pt-3 pb-2 backdrop-blur-md lg:px-6">
-        <div className="glitter-hero-bg relative mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-[22px] border border-[#D4AF6A]/40 px-4 py-3 text-white shadow-[0_10px_30px_-10px_rgba(21,19,17,0.55)] lg:px-5">
+      <header className="sticky top-0 z-30 bg-[#F4F4F6]/90 px-2.5 pt-2.5 pb-2 backdrop-blur-md sm:px-3 sm:pt-3 lg:px-6">
+        <div className="glitter-hero-bg relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 rounded-[20px] border border-[#D4AF6A]/40 px-3 py-2.5 text-white shadow-[0_10px_30px_-10px_rgba(21,19,17,0.55)] sm:flex-nowrap sm:gap-3 sm:rounded-[22px] sm:px-4 sm:py-3 lg:px-5">
           {/* Left: Sparkling Brand */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <a href="#top" className="flex items-center gap-2.5">
-              <div className="metallic-gold-foil glitter-shimmer flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#FFF3CA]/70 shadow-md">
-                <span className="font-display text-lg font-bold text-[#231600]">W</span>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <a href="#top" className="flex items-center gap-2 sm:gap-2.5">
+              <div className="metallic-gold-foil glitter-shimmer flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#FFF3CA]/70 shadow-md sm:h-9 sm:w-9">
+                <span className="font-display text-base font-bold text-[#231600] sm:text-lg">W</span>
               </div>
-              <span className="metallic-gold-text hidden font-display text-lg font-semibold leading-none tracking-tight sm:inline">
+              <span className="metallic-gold-text font-display text-base font-semibold leading-none tracking-tight sm:text-lg">
                 {storeSettings.storeName}
               </span>
             </a>
           </div>
 
-          {/* Center: Wide White Pill Search Bar */}
-          <div className="relative flex-1 max-w-xl">
+          {/* Center: Wide White Pill Search Bar (Full width row 2 on mobile) */}
+          <div className="relative order-last w-full sm:order-none sm:max-w-xl sm:flex-1">
             <input
               type="search"
               value={searchQuery}
@@ -333,7 +333,7 @@ export default function StorefrontView({
 
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-3 pb-14 pt-2 lg:px-6">
         {/* ===== 2. CURVED GLITTER HERO BANNER ===== */}
-        <section className="glitter-hero-bg relative overflow-hidden rounded-[28px] border border-[#D4AF6A]/40 px-6 py-10 text-white shadow-[0_20px_50px_-20px_rgba(21,19,17,0.65)] sm:px-10 lg:px-14 lg:py-14">
+        <section className="glitter-hero-bg relative overflow-hidden rounded-[22px] border border-[#D4AF6A]/40 px-4 py-7 text-white shadow-[0_20px_50px_-20px_rgba(21,19,17,0.65)] sm:rounded-[28px] sm:px-10 sm:py-10 lg:px-14 lg:py-14">
           {/* Animated Stardust Layer */}
           <div className="glitter-stardust pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
 

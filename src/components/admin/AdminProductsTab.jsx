@@ -602,16 +602,16 @@ export default function AdminProductsTab({
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container-lowest p-4">
+      <div className="flex flex-col justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container-lowest p-3 sm:p-4 lg:flex-row lg:items-center">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+          <div className="relative w-full sm:w-auto">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-variant" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="ค้นหาชื่อสินค้า / เลข SKU..."
-              className="w-60 rounded-md border border-outline-variant bg-surface-container-low py-2 pl-9 pr-3 text-xs text-on-surface outline-none focus:border-primary"
+              className="w-full rounded-md border border-outline-variant bg-surface-container-low py-2 pl-9 pr-3 text-xs text-on-surface outline-none focus:border-primary sm:w-60"
             />
           </div>
 
@@ -669,8 +669,113 @@ export default function AdminProductsTab({
         </div>
       </div>
 
-      {/* Product Inventory Table */}
-      <div className="rounded-lg border border-outline-variant bg-surface-container-lowest">
+      {/* Mobile Product Card List (< md) */}
+      <div className="space-y-2.5 md:hidden">
+        {filtered.length === 0 ? (
+          <div className="rounded-lg border border-outline-variant bg-surface-container-lowest py-10 text-center text-xs text-on-surface-variant">
+            {products.length === 0
+              ? 'ยังไม่มีสินค้าในคลัง — กด "+ เพิ่มสินค้าใหม่" เพื่อเริ่มเพิ่มสินค้า'
+              : 'ไม่พบสินค้าที่ตรงกับตัวกรอง'}
+          </div>
+        ) : (
+          filtered.map((p) => {
+            const isLow = p.stock <= lowStockLimit
+            return (
+              <div
+                key={`mob-${p.id}`}
+                className="rounded-xl border border-outline-variant bg-surface-container-lowest p-3 shadow-xs"
+              >
+                <div className="flex items-start gap-3">
+                  <button
+                    type="button"
+                    onClick={() => p.image && openLightbox(p.images?.length ? p.images : [p.image], 0, p.name)}
+                    className="h-14 w-12 shrink-0 cursor-zoom-in overflow-hidden rounded border border-outline-variant bg-surface-container"
+                  >
+                    {p.image && <img src={p.image} alt={p.name} className="h-full w-full object-cover" />}
+                  </button>
+                  <div className="min-w-0 flex-1">
+                    <div className="line-clamp-2 text-xs font-semibold text-on-surface">{p.name}</div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-on-surface-variant">
+                      <span className="font-bold text-secondary">{p.sku || p.id}</span>
+                      <span>·</span>
+                      <span>{p.models?.length || p.sizes?.length || 1} ตัวเลือก</span>
+                      <span>·</span>
+                      <span>{p.images?.length || 0} รูป</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+                  <div>
+                    <label className="mb-0.5 block text-[10px] text-on-surface-variant">หมวดหมู่</label>
+                    <select
+                      value={p.category}
+                      onChange={(e) => onUpdateField(p.id, 'category', e.target.value)}
+                      className="w-full rounded border border-outline-variant bg-surface-container-low px-1.5 py-1 text-[11px] font-medium outline-none"
+                    >
+                      {CATEGORIES.filter((c) => c.id !== 'all').map((c) => (
+                        <option key={c.id} value={c.id}>{c.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="mb-0.5 block text-[10px] text-on-surface-variant">ราคาขาย (฿)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      defaultValue={p.price}
+                      onBlur={(e) => {
+                        const v = Number(e.target.value)
+                        if (v !== p.price) onUpdateField(p.id, 'price', v)
+                      }}
+                      className="w-full rounded border border-outline-variant bg-surface-container-low px-2 py-1 text-right font-mono text-xs font-semibold outline-none focus:border-primary"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-0.5 block text-[10px] text-on-surface-variant">สต็อก</label>
+                    <input
+                      type="number"
+                      min="0"
+                      defaultValue={p.stock}
+                      onBlur={(e) => {
+                        const v = Number(e.target.value)
+                        if (v !== p.stock) onUpdateField(p.id, 'stock', v)
+                      }}
+                      className={`w-full rounded border px-2 py-1 text-right font-mono text-xs font-semibold outline-none focus:border-primary ${
+                        isLow
+                          ? 'border-error bg-error-container/50 text-on-error-container'
+                          : 'border-outline-variant bg-surface-container-low text-on-surface'
+                      }`}
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-2.5 flex items-center justify-end gap-1.5 border-t border-outline-variant/50 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(p)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-outline-variant bg-surface-container-low px-3 py-1.5 text-[11px] font-semibold text-on-surface"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    แก้ไขทั้งหมด
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteProduct(p.id)}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-error/40 bg-error-container/40 px-2.5 py-1.5 text-[11px] font-semibold text-on-error-container"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    ลบ
+                  </button>
+                </div>
+              </div>
+            )
+          })
+        )}
+      </div>
+
+      {/* Desktop / Tablet Product Inventory Table (md+) */}
+      <div className="hidden rounded-lg border border-outline-variant bg-surface-container-lowest md:block">
         <div className="min-h-[260px] overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-xs">
             <thead className="border-b border-outline-variant bg-surface-container-low text-[11px] font-semibold uppercase text-on-surface-variant">

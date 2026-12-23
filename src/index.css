@@ -41,6 +41,11 @@
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+  }
   * {
     scrollbar-width: thin;
     scrollbar-color: rgba(212, 175, 106, 0.5) transparent;

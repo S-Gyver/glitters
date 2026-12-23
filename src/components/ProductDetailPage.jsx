@@ -111,6 +111,7 @@ export default function ProductDetailPage({
   onNotify,
 }) {
   const [qty, setQty] = useState(1)
+  const [mobileImgIdx, setMobileImgIdx] = useState(0)
   const [lightboxImg, setLightboxImg] = useState('')
   const [sizeChartOpen, setSizeChartOpen] = useState(false)
   const [copiedShare, setCopiedShare] = useState(false)
@@ -167,6 +168,7 @@ export default function ProductDetailPage({
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
     setQty(1)
+    setMobileImgIdx(0)
     setLightboxImg('')
     setSizeChartOpen(false)
 
@@ -370,10 +372,51 @@ export default function ProductDetailPage({
       {/* ===== MAIN UNIQLO-STYLE ASYMMETRIC SPLIT LAYOUT (60% LEFT / 40% STICKY RIGHT) ===== */}
       <main className="mx-auto w-full max-w-7xl flex-1 px-3 pb-16 lg:px-6">
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-          {/* LEFT COLUMN (60% -> 7 cols): 2-Column Photo Grid + Accordions */}
-          <div className="flex flex-col gap-10 lg:col-span-7">
-            {/* Uniqlo 2-Column Seamless Photo Grid */}
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {/* LEFT COLUMN (60% -> 7 cols): Mobile Carousel + Desktop 2-Column Photo Grid + Accordions */}
+          <div className="flex flex-col gap-6 lg:col-span-7 lg:gap-10">
+            {/* Mobile / Tablet Gallery (1 Main Image + Horizontal Thumbnails so Buy-Box appears immediately) */}
+            <div className="space-y-2.5 lg:hidden">
+              {galleryImages.length > 0 ? (
+                <>
+                  <div
+                    onClick={() => setLightboxImg(galleryImages[mobileImgIdx] || galleryImages[0])}
+                    className="relative aspect-square cursor-zoom-in overflow-hidden rounded-[20px] border border-[#E5E3DF] bg-white"
+                  >
+                    <img
+                      src={galleryImages[mobileImgIdx] || galleryImages[0]}
+                      alt={product.name}
+                      className="h-full w-full object-cover"
+                    />
+                    <span className="absolute bottom-3 right-3 flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 font-mono text-[11px] font-semibold text-white backdrop-blur-xs">
+                      {Math.min(mobileImgIdx + 1, galleryImages.length)} / {galleryImages.length}
+                    </span>
+                  </div>
+                  {galleryImages.length > 1 && (
+                    <div className="flex gap-2 overflow-x-auto pb-1">
+                      {galleryImages.map((img, idx) => (
+                        <button
+                          key={`mob-${img}-${idx}`}
+                          type="button"
+                          onClick={() => setMobileImgIdx(idx)}
+                          className={`h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 bg-white transition ${
+                            mobileImgIdx === idx ? 'border-[#D4AF6A] ring-1 ring-[#D4AF6A]' : 'border-transparent opacity-70'
+                          }`}
+                        >
+                          <img src={img} alt="" className="h-full w-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="flex aspect-square items-center justify-center rounded-[18px] border border-[#E5E3DF] bg-white text-sm text-[#7D766F]">
+                  ไม่มีรูปภาพสินค้า
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Uniqlo 2-Column Seamless Photo Grid */}
+            <div className="hidden grid-cols-2 gap-2 lg:grid">
               {galleryImages.length > 0 ? (
                 galleryImages.map((img, idx) => (
                   <div
@@ -589,7 +632,7 @@ export default function ProductDetailPage({
                     )}
                   </div>
 
-                  <div className="mt-2.5 grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
                     {variantStructure.tier2List.map((sz) => {
                       const combo = getComboModel(selectedT1, sz)
                       const isOos = !combo || (combo.stock ?? 0) <= 0
