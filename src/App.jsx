@@ -440,8 +440,12 @@ export default function App() {
 
       const updatedUser = {
         ...currentUser,
+        ...(patch.username !== undefined ? { username: patch.username } : {}),
         ...(patch.name !== undefined ? { name: patch.name } : {}),
+        ...(patch.email !== undefined ? { email: patch.email } : {}),
         ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
+        ...(patch.gender !== undefined ? { gender: patch.gender } : {}),
+        ...(patch.birthDate !== undefined ? { birthDate: patch.birthDate } : {}),
         ...(patch.address !== undefined ? { address: patch.address } : {}),
         ...(patch.avatar !== undefined ? { avatar: patch.avatar } : {}),
       }

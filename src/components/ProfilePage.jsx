@@ -46,6 +46,28 @@ const DEFAULT_NOTIFICATIONS = {
   emailDigest: false,
 }
 
+function maskEmail(email) {
+  const s = String(email || '').trim()
+  if (!s || !s.includes('@')) return ''
+  const [local, domain] = s.split('@')
+  if (local.length <= 2) return `${local[0] || ''}***@${domain}`
+  return `${local.slice(0, 2)}${'*'.repeat(Math.min(10, Math.max(4, local.length - 2)))}@${domain}`
+}
+
+function maskPhone(phone) {
+  const digits = String(phone || '').replace(/\s+/g, '')
+  if (!digits) return ''
+  if (digits.length <= 2) return digits
+  return `${'*'.repeat(Math.max(4, digits.length - 2))}${digits.slice(-2)}`
+}
+
+function maskBirthDate(isoDate) {
+  const s = String(isoDate || '').trim()
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (!m) return ''
+  return `**/**/${m[1]}`
+}
+
 function compressAvatarToWebP(file, maxSize = 220, quality = 0.82) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -114,9 +136,20 @@ export default function ProfilePage({
   // 'profile' | 'banks' | 'addresses' | 'security' | 'privacy' | 'notifications' | 'orders' | 'wishlist'
   const fileInputRef = useRef(null)
 
-  // 1) ประวัติ (Profile)
+  // 1) ข้อมูลของฉัน (Profile)
+  const defaultUsername =
+    fullUserRecord?.username ||
+    currentUser?.username ||
+    (currentUser?.email ? currentUser.email.split('@')[0] : '') ||
+    (currentUser?.phone ? `user${currentUser.phone.slice(-4)}` : 'member')
   const [displayName, setDisplayName] = useState(currentUser?.name || '')
-  const [phone, setPhone] = useState(currentUser?.phone || '')
+  const [emailVal, setEmailVal] = useState(fullUserRecord?.email || currentUser?.email || '')
+  const [editingEmail, setEditingEmail] = useState(false)
+  const [phone, setPhone] = useState(fullUserRecord?.phone || currentUser?.phone || '')
+  const [editingPhone, setEditingPhone] = useState(false)
+  const [gender, setGender] = useState(fullUserRecord?.gender || currentUser?.gender || '')
+  const [birthDate, setBirthDate] = useState(fullUserRecord?.birthDate || currentUser?.birthDate || '')
+  const [editingBirth, setEditingBirth] = useState(false)
   const [avatar, setAvatar] = useState(currentUser?.avatar || '')
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [savingProfile, setSavingProfile] = useState(false)
@@ -209,10 +242,17 @@ export default function ProfilePage({
     setSavingProfile(true)
     try {
       await onSaveProfile?.({
+        username: defaultUsername,
         name: displayName.trim(),
+        email: emailVal.trim().toLowerCase(),
         phone: phone.trim(),
+        gender,
+        birthDate,
         avatar,
       })
+      setEditingEmail(false)
+      setEditingPhone(false)
+      setEditingBirth(false)
     } finally {
       setSavingProfile(false)
     }
@@ -511,13 +551,13 @@ export default function ProfilePage({
         {/* MAIN CONTENT AREA */}
         <main className="flex-1 px-5 py-8 sm:px-10 md:py-10">
           <div className="mx-auto max-w-3xl space-y-6">
-            {/* TAB 1: ประวัติ (Profile) */}
+            {/* TAB 1: ข้อมูลของฉัน (Profile — สไตล์ Shopee) */}
             {activeTab === 'profile' && (
               <>
                 <div className="border-b border-[#E5DEC9] pb-4">
-                  <h1 className="text-2xl font-extrabold text-[#1E1B18]">ประวัติของฉัน</h1>
+                  <h1 className="text-2xl font-extrabold text-[#1E1B18]">ข้อมูลของฉัน</h1>
                   <p className="mt-1 text-xs text-[#7D766F]">
-                    จัดการข้อมูลส่วนตัว รูปโปรไฟล์ และตรวจสอบระดับสิทธิ์บัญชีของคุณ
+                    จัดการข้อมูลส่วนตัวคุณเพื่อความปลอดภัยของบัญชีผู้ใช้นี้
                   </p>
                 </div>
 
@@ -525,124 +565,281 @@ export default function ProfilePage({
                   onSubmit={handleSubmitProfile}
                   className="space-y-6 rounded-2xl border border-[#E5DEC9] bg-[#FFFDF9] p-6 shadow-xs"
                 >
-                  <div className="flex flex-wrap items-center gap-4 border-b border-[#EFE9DC] pb-6">
-                    {avatar ? (
-                      <img
-                        src={avatar}
-                        alt={displayName}
-                        className="h-20 w-20 rounded-full border-2 border-[#1E1B18] bg-white object-cover shadow-xs"
-                      />
-                    ) : (
-                      <div className="metallic-gold-foil flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#B68D40] text-2xl font-bold text-[#231600]">
-                        {(displayName || 'M').slice(0, 1).toUpperCase()}
+                  <div className="grid gap-8 lg:grid-cols-12">
+                    {/* ซ้าย: ฟอร์มข้อมูลส่วนตัวแบบ Label ชิดขวา */}
+                    <div className="space-y-5 lg:col-span-8">
+                      {/* ชื่อผู้ใช้ */}
+                      <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12 sm:gap-4">
+                        <label className="text-xs font-semibold text-[#7D766F] sm:col-span-4 sm:text-right">
+                          ชื่อผู้ใช้
+                        </label>
+                        <div className="font-mono text-sm font-bold text-[#1E1B18] sm:col-span-8">
+                          {defaultUsername}
+                        </div>
                       </div>
-                    )}
 
-                    <div className="space-y-2">
-                      <div className="text-xs font-bold text-[#1E1B18]">รูปโปรไฟล์</div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={handleAvatarUpload}
-                          className="hidden"
+                      {/* ชื่อ */}
+                      <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12 sm:gap-4">
+                        <label className="text-xs font-semibold text-[#7D766F] sm:col-span-4 sm:text-right">
+                          ชื่อ
+                        </label>
+                        <div className="sm:col-span-8">
+                          <input
+                            type="text"
+                            required
+                            value={displayName}
+                            onChange={(e) => setDisplayName(e.target.value)}
+                            placeholder="กรอกชื่อ-นามสกุล หรือชื่อแสดงผล"
+                            className="w-full rounded-lg border border-[#DDD4BF] bg-white px-3.5 py-2 text-sm text-[#1E1B18] outline-none focus:border-[#B68D40]"
+                          />
+                        </div>
+                      </div>
+
+                      {/* อีเมล */}
+                      <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12 sm:gap-4">
+                        <label className="text-xs font-semibold text-[#7D766F] sm:col-span-4 sm:text-right">
+                          อีเมล
+                        </label>
+                        <div className="sm:col-span-8">
+                          {editingEmail ? (
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="email"
+                                value={emailVal}
+                                onChange={(e) => setEmailVal(e.target.value)}
+                                placeholder="name@gmail.com"
+                                className="flex-1 rounded-lg border border-[#B68D40] bg-white px-3 py-1.5 text-sm outline-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setEditingEmail(false)}
+                                className="cursor-pointer text-xs font-bold text-[#6E6354] hover:text-[#1E1B18]"
+                              >
+                                เสร็จ
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2 text-sm">
+                              <span className="font-mono text-[#1E1B18]">
+                                {emailVal ? maskEmail(emailVal) : 'ยังไม่ได้ระบุอีเมล'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setEditingEmail(true)}
+                                className="cursor-pointer text-xs font-semibold text-[#0B6BCB] underline underline-offset-2 hover:text-[#084C91]"
+                              >
+                                {emailVal ? 'เปลี่ยน' : 'เพิ่ม'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* หมายเลขโทรศัพท์ */}
+                      <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12 sm:gap-4">
+                        <label className="text-xs font-semibold text-[#7D766F] sm:col-span-4 sm:text-right">
+                          หมายเลขโทรศัพท์
+                        </label>
+                        <div className="sm:col-span-8">
+                          {editingPhone ? (
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="tel"
+                                inputMode="tel"
+                                value={phone}
+                                onChange={(e) => setPhone(e.target.value)}
+                                placeholder="0812345678"
+                                className="flex-1 rounded-lg border border-[#B68D40] bg-white px-3 py-1.5 font-mono text-sm outline-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setEditingPhone(false)}
+                                className="cursor-pointer text-xs font-bold text-[#6E6354] hover:text-[#1E1B18]"
+                              >
+                                เสร็จ
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2 text-sm">
+                              <span className="font-mono text-[#1E1B18]">
+                                {phone ? maskPhone(phone) : 'ยังไม่ได้ผูกเบอร์โทร'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setEditingPhone(true)}
+                                className="cursor-pointer text-xs font-semibold text-[#0B6BCB] underline underline-offset-2 hover:text-[#084C91]"
+                              >
+                                {phone ? 'เปลี่ยน' : 'เพิ่ม'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* เพศ */}
+                      <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12 sm:gap-4">
+                        <label className="text-xs font-semibold text-[#7D766F] sm:col-span-4 sm:text-right">
+                          เพศ
+                        </label>
+                        <div className="flex flex-wrap items-center gap-5 sm:col-span-8">
+                          {[
+                            { id: 'male', label: 'ชาย' },
+                            { id: 'female', label: 'หญิง' },
+                            { id: 'other', label: 'อื่น ๆ' },
+                          ].map((g) => (
+                            <label
+                              key={g.id}
+                              className="inline-flex cursor-pointer items-center gap-2 text-sm text-[#1E1B18]"
+                            >
+                              <input
+                                type="radio"
+                                name="wg-gender"
+                                value={g.id}
+                                checked={gender === g.id}
+                                onChange={() => setGender(g.id)}
+                                className="h-4 w-4 cursor-pointer accent-[#B68D40]"
+                              />
+                              <span>{g.label}</span>
+                            </label>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* วัน/เดือน/ปี เกิด */}
+                      <div className="grid grid-cols-1 items-center gap-2 sm:grid-cols-12 sm:gap-4">
+                        <label className="text-xs font-semibold text-[#7D766F] sm:col-span-4 sm:text-right">
+                          วัน/เดือน/ปี เกิด
+                        </label>
+                        <div className="sm:col-span-8">
+                          {editingBirth ? (
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="date"
+                                value={birthDate}
+                                onChange={(e) => setBirthDate(e.target.value)}
+                                className="rounded-lg border border-[#B68D40] bg-white px-3 py-1.5 font-mono text-sm outline-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => setEditingBirth(false)}
+                                className="cursor-pointer text-xs font-bold text-[#6E6354] hover:text-[#1E1B18]"
+                              >
+                                เสร็จ
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="flex flex-wrap items-center gap-2 text-sm">
+                              <span className="font-mono text-[#1E1B18]">
+                                {birthDate ? maskBirthDate(birthDate) : 'ยังไม่ได้ระบุ'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setEditingBirth(true)}
+                                className="cursor-pointer text-xs font-semibold text-[#0B6BCB] underline underline-offset-2 hover:text-[#084C91]"
+                              >
+                                {birthDate ? 'เปลี่ยน' : 'เพิ่ม'}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* ปุ่มบันทึก */}
+                      <div className="grid grid-cols-1 pt-2 sm:grid-cols-12 sm:gap-4">
+                        <div className="hidden sm:col-span-4 sm:block" />
+                        <div className="sm:col-span-8">
+                          <button
+                            type="submit"
+                            disabled={savingProfile}
+                            className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-[#1E1B18] px-7 py-2.5 text-sm font-bold text-[#F7E7B4] shadow-sm transition hover:bg-[#2F2821] disabled:opacity-50"
+                          >
+                            <Save className="h-4 w-4 text-[#D4AF6A]" />
+                            {savingProfile ? 'กำลังบันทึก...' : 'บันทึก'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* ขวา: รูปโปรไฟล์ */}
+                    <div className="flex flex-col items-center justify-center gap-3 border-t border-[#EFE9DC] pt-6 lg:col-span-4 lg:border-l lg:border-t-0 lg:pl-6 lg:pt-0">
+                      {avatar ? (
+                        <img
+                          src={avatar}
+                          alt={displayName}
+                          className="h-24 w-24 rounded-full border-2 border-[#D4AF6A] bg-white object-cover shadow-xs"
                         />
+                      ) : (
+                        <div className="metallic-gold-foil flex h-24 w-24 items-center justify-center rounded-full border-2 border-[#B68D40] text-3xl font-bold text-[#231600]">
+                          {(displayName || 'M').slice(0, 1).toUpperCase()}
+                        </div>
+                      )}
+
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleAvatarUpload}
+                        className="hidden"
+                      />
+
+                      <div className="flex flex-wrap items-center justify-center gap-2">
                         <button
                           type="button"
                           disabled={avatarBusy}
                           onClick={() => fileInputRef.current?.click()}
-                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#D8CEBA] bg-white px-3.5 py-2 text-xs font-bold text-[#1E1B18] transition hover:border-[#B68D40] disabled:opacity-50"
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#D8CEBA] bg-white px-4 py-2 text-xs font-bold text-[#1E1B18] transition hover:border-[#B68D40] disabled:opacity-50"
                         >
                           <Camera className="h-3.5 w-3.5 text-[#8A652A]" />
-                          {avatarBusy ? 'กำลังย่อรูป...' : 'อัปโหลดรูปใหม่'}
+                          {avatarBusy ? 'กำลังย่อรูป...' : 'เลือกรูป'}
                         </button>
                         {avatar && (
                           <button
                             type="button"
                             onClick={() => setAvatar('')}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-100"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             ลบรูป
                           </button>
                         )}
                       </div>
+                      <p className="text-center text-[11px] leading-relaxed text-[#9A9083]">
+                        รองรับไฟล์ JPEG, PNG, WebP
+                        <br />
+                        ย่อขนาดอัตโนมัติ
+                      </p>
                     </div>
                   </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-[#4C4640]">ชื่อแสดงผล</label>
-                      <input
-                        type="text"
-                        required
-                        value={displayName}
-                        onChange={(e) => setDisplayName(e.target.value)}
-                        placeholder="ชื่อ-นามสกุล หรือชื่อเล่น"
-                        className="w-full rounded-xl border border-[#DDD4BF] bg-[#FAF7F0] px-3.5 py-2.5 text-sm outline-none focus:border-[#B68D40] focus:bg-white"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1.5 block text-xs font-bold text-[#4C4640]">
-                        อีเมลที่ใช้เข้าสู่ระบบ
-                      </label>
-                      <input
-                        type="text"
-                        readOnly
-                        value={currentUser?.email || '-'}
-                        className="w-full cursor-not-allowed rounded-xl border border-[#E5DEC9] bg-[#F2EDE2]/70 px-3.5 py-2.5 font-mono text-sm text-[#7D766F] outline-none"
-                      />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="mb-1.5 block text-xs font-bold text-[#4C4640]">เบอร์โทรศัพท์</label>
-                      <input
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="0812345678"
-                        className="w-full rounded-xl border border-[#DDD4BF] bg-[#FAF7F0] px-3.5 py-2.5 text-sm outline-none focus:border-[#B68D40] focus:bg-white"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5DEC9] bg-[#FAF7F0] px-4 py-3.5">
-                    <div>
-                      <div className="text-xs font-extrabold text-[#1E1B18]">ระดับสมาชิกปัจจุบัน: {role}</div>
-                      <div className="mt-0.5 text-[11px] text-[#7D766F]">
-                        {isAdmin
-                          ? 'สิทธิ์ผู้ดูแลร้านค้า — จัดการสินค้า ออเดอร์ โค้ดส่วนลด และสมาชิกได้ครบทุกส่วน'
-                          : isVip
-                          ? 'สมาชิก VIP — รับสิทธิ์ส่งฟรีและโค้ดส่วนลดพิเศษ'
-                          : 'สมาชิกทั่วไป — สะสมยอดสั่งซื้อและรับโปรโมชันจาก Whatever Glitters'}
+                  {/* กล่องระดับสมาชิก */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFE9DC] pt-5">
+                    <div className="flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E5DEC9] bg-[#FAF7F0] px-4 py-3.5">
+                      <div>
+                        <div className="text-xs font-extrabold text-[#1E1B18]">ระดับสมาชิกปัจจุบัน: {role}</div>
+                        <div className="mt-0.5 text-[11px] text-[#7D766F]">
+                          {isAdmin
+                            ? 'สิทธิ์ผู้ดูแลร้านค้า — จัดการสินค้า ออเดอร์ โค้ดส่วนลด และสมาชิกได้ครบทุกส่วน'
+                            : isVip
+                            ? 'สมาชิก VIP — รับสิทธิ์ส่งฟรีและโค้ดส่วนลดพิเศษ'
+                            : 'สมาชิกทั่วไป — สะสมยอดสั่งซื้อและรับโปรโมชันจาก Whatever Glitters'}
+                        </div>
                       </div>
+                      {isAdmin ? (
+                        <button
+                          type="button"
+                          onClick={onOpenAdmin}
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#1E1B18] bg-white px-3.5 py-2 text-xs font-bold text-[#1E1B18] transition hover:bg-[#1E1B18] hover:text-[#F7E7B4]"
+                        >
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          ไปหน้าหลังบ้าน
+                        </button>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-xl border border-[#D4AF6A]/60 bg-[#FDF6E3] px-3 py-1.5 text-[11px] font-bold text-[#8A652A]">
+                          <Sparkles className="h-3.5 w-3.5" />
+                          Whatever Glitters Member
+                        </span>
+                      )}
                     </div>
-                    {isAdmin ? (
-                      <button
-                        type="button"
-                        onClick={onOpenAdmin}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#1E1B18] bg-white px-3.5 py-2 text-xs font-bold text-[#1E1B18] transition hover:bg-[#1E1B18] hover:text-[#F7E7B4]"
-                      >
-                        <ShieldCheck className="h-3.5 w-3.5" />
-                        ไปหน้าหลังบ้าน
-                      </button>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-xl border border-[#D4AF6A]/60 bg-[#FDF6E3] px-3 py-1.5 text-[11px] font-bold text-[#8A652A]">
-                        <Sparkles className="h-3.5 w-3.5" />
-                        Whatever Glitters Member
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex justify-end">
-                    <button
-                      type="submit"
-                      disabled={savingProfile}
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#1E1B18] px-6 py-2.5 text-xs font-extrabold text-[#F7E7B4] shadow-sm transition hover:bg-[#2F2821] disabled:opacity-50"
-                    >
-                      <Save className="h-4 w-4 text-[#D4AF6A]" />
-                      {savingProfile ? 'กำลังบันทึก...' : 'บันทึกโปรไฟล์'}
-                    </button>
                   </div>
                 </form>
               </>
