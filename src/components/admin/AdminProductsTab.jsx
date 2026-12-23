@@ -1,6 +1,10 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -45,6 +49,129 @@ function buildInitialSpecs(existingSpecs = []) {
   return Array.from(map.entries()).map(([label, value]) => ({ label, value }))
 }
 
+const SORT_COLUMNS = {
+  product: [
+    { key: 'name', dir: 'asc', label: 'ชื่อสินค้า (ก → ฮ / A → Z)' },
+    { key: 'name', dir: 'desc', label: 'ชื่อสินค้า (ฮ → ก / Z → A)' },
+    { key: 'sku', dir: 'asc', label: 'รหัส SKU (น้อย → มาก)' },
+    { key: 'sku', dir: 'desc', label: 'รหัส SKU (มาก → น้อย)' },
+  ],
+  category: [
+    { key: 'category', dir: 'asc', label: 'หมวดหมู่ (ก → ฮ)' },
+    { key: 'category', dir: 'desc', label: 'หมวดหมู่ (ฮ → ก)' },
+  ],
+  costPrice: [
+    { key: 'costPrice', dir: 'asc', label: 'ราคาทุน: น้อย → มาก' },
+    { key: 'costPrice', dir: 'desc', label: 'ราคาทุน: มาก → น้อย' },
+  ],
+  price: [
+    { key: 'price', dir: 'asc', label: 'ราคาขาย: น้อย → มาก' },
+    { key: 'price', dir: 'desc', label: 'ราคาขาย: มาก → น้อย' },
+  ],
+  stock: [
+    { key: 'stock', dir: 'asc', label: 'สต็อก: น้อย → มาก' },
+    { key: 'stock', dir: 'desc', label: 'สต็อก: มาก → น้อย' },
+  ],
+  variants: [
+    { key: 'modelsCount', dir: 'desc', label: 'ตัวเลือก: มาก → น้อย' },
+    { key: 'modelsCount', dir: 'asc', label: 'ตัวเลือก: น้อย → มาก' },
+    { key: 'imagesCount', dir: 'desc', label: 'จำนวนรูป: มาก → น้อย' },
+    { key: 'imagesCount', dir: 'asc', label: 'จำนวนรูป: น้อย → มาก' },
+  ],
+}
+
+function ColumnSortHeader({ label, options, align = 'left', sortBy, onChangeSort, isOpen, onToggle, onClose }) {
+  const wrapRef = useRef(null)
+  const activeOption = options.find((o) => o.key === sortBy.key && o.dir === sortBy.dir)
+
+  useEffect(() => {
+    if (!isOpen) return
+    const onDocClick = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) onClose()
+    }
+    const onEsc = (e) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('mousedown', onDocClick)
+    document.addEventListener('keydown', onEsc)
+    return () => {
+      document.removeEventListener('mousedown', onDocClick)
+      document.removeEventListener('keydown', onEsc)
+    }
+  }, [isOpen, onClose])
+
+  const justifyCls =
+    align === 'right' ? 'justify-end' : align === 'center' ? 'justify-center' : 'justify-start'
+  const menuAlignCls = align === 'right' ? 'right-0' : align === 'center' ? 'left-1/2 -translate-x-1/2' : 'left-0'
+
+  return (
+    <div ref={wrapRef} className={`relative inline-flex w-full items-center ${justifyCls}`}>
+      <button
+        type="button"
+        onClick={onToggle}
+        className={`inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold transition ${
+          activeOption
+            ? 'bg-secondary-container text-on-secondary-container'
+            : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+        }`}
+        title={`เรียงลำดับตาม${label}`}
+      >
+        <span>{label}</span>
+        {activeOption &&
+          (activeOption.dir === 'asc' ? (
+            <ArrowUp className="h-3 w-3 shrink-0" />
+          ) : (
+            <ArrowDown className="h-3 w-3 shrink-0" />
+          ))}
+        <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+      </button>
+
+      {isOpen && (
+        <div
+          className={`absolute top-full z-40 mt-1.5 w-52 overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest py-1 text-left font-normal normal-case shadow-xl ${menuAlignCls}`}
+        >
+          {options.map((opt) => {
+            const isSelected = sortBy.key === opt.key && sortBy.dir === opt.dir
+            return (
+              <button
+                key={`${opt.key}-${opt.dir}`}
+                type="button"
+                onClick={() => {
+                  onChangeSort({ key: opt.key, dir: opt.dir })
+                  onClose()
+                }}
+                className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs transition ${
+                  isSelected
+                    ? 'bg-secondary-container/70 font-semibold text-on-secondary-container'
+                    : 'text-on-surface hover:bg-surface-container-low'
+                }`}
+              >
+                <span>{opt.label}</span>
+                {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
+              </button>
+            )
+          })}
+          {sortBy.key && (
+            <>
+              <div className="my-1 border-t border-outline-variant/60" />
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeSort({ key: '', dir: 'asc' })
+                  onClose()
+                }}
+                className="flex w-full cursor-pointer items-center px-3 py-1.5 text-xs text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+              >
+                รีเซ็ตเป็นค่าเริ่มต้น
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function AdminProductsTab({
   products,
   loading,
@@ -58,6 +185,8 @@ export default function AdminProductsTab({
   const [query, setQuery] = useState('')
   const [catFilter, setCatFilter] = useState('all')
   const [onlyLowStock, setOnlyLowStock] = useState(false)
+  const [sortBy, setSortBy] = useState({ key: '', dir: 'asc' })
+  const [openSortMenu, setOpenSortMenu] = useState(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [modalTab, setModalTab] = useState('basic')
   const [editing, setEditing] = useState(null)
@@ -426,7 +555,7 @@ export default function AdminProductsTab({
   }
 
   const filtered = useMemo(() => {
-    return products.filter((p) => {
+    const list = products.filter((p) => {
       if (catFilter !== 'all' && p.category !== catFilter) return false
       if (onlyLowStock && p.stock > lowStockLimit) return false
       if (query.trim()) {
@@ -440,7 +569,33 @@ export default function AdminProductsTab({
       }
       return true
     })
-  }, [products, catFilter, onlyLowStock, lowStockLimit, query])
+
+    if (!sortBy.key) return list
+
+    const mult = sortBy.dir === 'desc' ? -1 : 1
+    return [...list].sort((a, b) => {
+      switch (sortBy.key) {
+        case 'name':
+          return String(a.name || '').localeCompare(String(b.name || ''), 'th') * mult
+        case 'sku':
+          return String(a.sku || a.id || '').localeCompare(String(b.sku || b.id || ''), 'en', { numeric: true }) * mult
+        case 'category':
+          return String(a.categoryLabel || '').localeCompare(String(b.categoryLabel || ''), 'th') * mult
+        case 'costPrice':
+          return ((Number(a.costPrice ?? a.price) || 0) - (Number(b.costPrice ?? b.price) || 0)) * mult
+        case 'price':
+          return ((Number(a.price) || 0) - (Number(b.price) || 0)) * mult
+        case 'stock':
+          return ((Number(a.stock) || 0) - (Number(b.stock) || 0)) * mult
+        case 'modelsCount':
+          return ((a.models?.length || a.sizes?.length || 0) - (b.models?.length || b.sizes?.length || 0)) * mult
+        case 'imagesCount':
+          return ((a.images?.length || 0) - (b.images?.length || 0)) * mult
+        default:
+          return 0
+      }
+    })
+  }, [products, catFilter, onlyLowStock, lowStockLimit, query, sortBy])
 
   const filledSpecCount = fSpecs.filter((s) => s.label.trim() && s.value.trim()).length
 
@@ -515,17 +670,83 @@ export default function AdminProductsTab({
       </div>
 
       {/* Product Inventory Table */}
-      <div className="overflow-hidden rounded-lg border border-outline-variant bg-surface-container-lowest">
-        <div className="overflow-x-auto">
+      <div className="rounded-lg border border-outline-variant bg-surface-container-lowest">
+        <div className="min-h-[260px] overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-xs">
             <thead className="border-b border-outline-variant bg-surface-container-low text-[11px] font-semibold uppercase text-on-surface-variant">
               <tr>
-                <th className="px-4 py-3">สินค้า</th>
-                <th className="px-3 py-3">หมวดหมู่</th>
-                <th className="px-3 py-3 text-right">ราคาทุน</th>
-                <th className="px-3 py-3 text-right">ราคาขาย (฿)</th>
-                <th className="px-3 py-3 text-right">สต็อก</th>
-                <th className="px-3 py-3 text-center">ตัวเลือก / รูป</th>
+                <th className="px-4 py-3">
+                  <ColumnSortHeader
+                    label="สินค้า"
+                    options={SORT_COLUMNS.product}
+                    align="left"
+                    sortBy={sortBy}
+                    onChangeSort={setSortBy}
+                    isOpen={openSortMenu === 'product'}
+                    onToggle={() => setOpenSortMenu((v) => (v === 'product' ? null : 'product'))}
+                    onClose={() => setOpenSortMenu(null)}
+                  />
+                </th>
+                <th className="px-3 py-3">
+                  <ColumnSortHeader
+                    label="หมวดหมู่"
+                    options={SORT_COLUMNS.category}
+                    align="left"
+                    sortBy={sortBy}
+                    onChangeSort={setSortBy}
+                    isOpen={openSortMenu === 'category'}
+                    onToggle={() => setOpenSortMenu((v) => (v === 'category' ? null : 'category'))}
+                    onClose={() => setOpenSortMenu(null)}
+                  />
+                </th>
+                <th className="px-3 py-3 text-right">
+                  <ColumnSortHeader
+                    label="ราคาทุน"
+                    options={SORT_COLUMNS.costPrice}
+                    align="right"
+                    sortBy={sortBy}
+                    onChangeSort={setSortBy}
+                    isOpen={openSortMenu === 'costPrice'}
+                    onToggle={() => setOpenSortMenu((v) => (v === 'costPrice' ? null : 'costPrice'))}
+                    onClose={() => setOpenSortMenu(null)}
+                  />
+                </th>
+                <th className="px-3 py-3 text-right">
+                  <ColumnSortHeader
+                    label="ราคาขาย (฿)"
+                    options={SORT_COLUMNS.price}
+                    align="right"
+                    sortBy={sortBy}
+                    onChangeSort={setSortBy}
+                    isOpen={openSortMenu === 'price'}
+                    onToggle={() => setOpenSortMenu((v) => (v === 'price' ? null : 'price'))}
+                    onClose={() => setOpenSortMenu(null)}
+                  />
+                </th>
+                <th className="px-3 py-3 text-right">
+                  <ColumnSortHeader
+                    label="สต็อก"
+                    options={SORT_COLUMNS.stock}
+                    align="right"
+                    sortBy={sortBy}
+                    onChangeSort={setSortBy}
+                    isOpen={openSortMenu === 'stock'}
+                    onToggle={() => setOpenSortMenu((v) => (v === 'stock' ? null : 'stock'))}
+                    onClose={() => setOpenSortMenu(null)}
+                  />
+                </th>
+                <th className="px-3 py-3 text-center">
+                  <ColumnSortHeader
+                    label="ตัวเลือก / รูป"
+                    options={SORT_COLUMNS.variants}
+                    align="center"
+                    sortBy={sortBy}
+                    onChangeSort={setSortBy}
+                    isOpen={openSortMenu === 'variants'}
+                    onToggle={() => setOpenSortMenu((v) => (v === 'variants' ? null : 'variants'))}
+                    onClose={() => setOpenSortMenu(null)}
+                  />
+                </th>
                 <th className="px-4 py-3 text-right">จัดการ</th>
               </tr>
             </thead>
