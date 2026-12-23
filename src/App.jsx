@@ -3,14 +3,13 @@ import { MessageCircle, X } from 'lucide-react'
 import {
   DEFAULT_STORE_SETTINGS,
   STORE_KEYS,
-  WG_SUPABASE_KEY,
-  WG_SUPABASE_URL,
   fetchRawCloudProducts,
   fetchSettingValue,
   formatTHB,
   normalizeProduct,
   saveRawCloudProducts,
   saveSettingValue,
+  supabase,
 } from './lib/supabaseStore'
 import AuthModal from './components/AuthModal'
 import ProfilePage from './components/ProfilePage'
@@ -233,6 +232,7 @@ export default function App() {
   const handleLogout = useCallback(() => {
     setCurrentUser(null)
     setViewMode((prev) => (prev === 'profile' ? 'store' : prev))
+    supabase.auth.signOut().catch(() => {})
     try {
       localStorage.removeItem(AUTH_STORAGE_KEY)
     } catch {
@@ -264,58 +264,96 @@ export default function App() {
     }
   }, [users, currentUser])
 
-  // รับ Callback หลังเข้าสู่ระบบด้วย Google (Gmail) ผ่าน Supabase OAuth
+  // รับ Callback & ซิงค์ Session หลังเข้าสู่ระบบด้วย Google (Gmail) ผ่าน Supabase SDK (รองรับทั้ง PKCE ?code= และ Implicit #access_token=)
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const hash = window.location.hash || ''
-    if (!hash.includes('access_token=')) return
-    const params = new URLSearchParams(hash.replace(/^#/, ''))
-    const accessToken = params.get('access_token')
-    if (!accessToken) return
+
+    // แจ้งเตือนหาก OAuth ส่ง error กลับมาใน URL
+    const searchParams = new URLSearchParams(window.location.search)
+    const hashParams = new URLSearchParams((window.location.hash || '').replace(/^#/, ''))
+    const oauthErr = searchParams.get('error_description') || hashParams.get('error_description')
+    if (oauthErr) {
+      showToast(`เข้าสู่ระบบ Google ไม่สำเร็จ: ${oauthErr}`)
+      window.history.replaceState({}, '', window.location.pathname)
+    }
 
     let active = true
-    fetch(`${WG_SUPABASE_URL}/auth/v1/user`, {
-      headers: {
-        apikey: WG_SUPABASE_KEY,
-        Authorization: `Bearer ${accessToken}`,
-      },
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then(async (authUser) => {
-        if (!active || !authUser?.email) return
-        const emailLower = authUser.email.toLowerCase()
-        const meta = authUser.user_metadata || {}
-        const displayName = meta.full_name || meta.name || emailLower.split('@')[0]
-        const avatarUrl = meta.avatar_url || meta.picture || ''
+    const syncGoogleUser = async (authUser, announce = false) => {
+      if (!active || !authUser?.email) return
+      const emailLower = authUser.email.toLowerCase()
+      const meta = authUser.user_metadata || {}
+      const displayName = meta.full_name || meta.name || emailLower.split('@')[0]
+      const avatarUrl = meta.avatar_url || meta.picture || ''
 
-        const latest = (await fetchSettingValue(STORE_KEYS.USERS, [])) || []
-        const list = Array.isArray(latest) ? latest : []
-        let target = list.find((u) => String(u.email || '').toLowerCase() === emailLower)
-        if (!target) {
-          target = {
-            id: `usr-${Date.now().toString(36)}`,
-            name: displayName,
-            email: emailLower,
-            phone: '',
-            avatar: avatarUrl,
-            provider: 'google',
-            role: 'Member',
-            status: 'active',
-            createdAt: new Date().toISOString(),
-          }
-          const next = [target, ...list]
-          setUsers(next)
-          await saveSettingValue(STORE_KEYS.USERS, next).catch(() => {})
+      const latest = (await fetchSettingValue(STORE_KEYS.USERS, [])) || []
+      const list = Array.isArray(latest) ? latest : []
+      let target = list.find((u) => String(u.email || '').toLowerCase() === emailLower)
+      if (!target) {
+        target = {
+          id: `usr-${Date.now().toString(36)}`,
+          name: displayName,
+          email: emailLower,
+          phone: '',
+          avatar: avatarUrl,
+          provider: 'google',
+          role: 'Member',
+          status: 'active',
+          createdAt: new Date().toISOString(),
         }
-        handleLoginSuccess(target)
-        window.history.replaceState({}, '', window.location.pathname + window.location.search)
-      })
-      .catch(() => {})
+        const next = [target, ...list]
+        setUsers(next)
+        await saveSettingValue(STORE_KEYS.USERS, next).catch(() => {})
+      } else if (!target.avatar && avatarUrl) {
+        target = { ...target, avatar: avatarUrl }
+        const next = list.map((u) => (u.id === target.id ? target : u))
+        setUsers(next)
+        await saveSettingValue(STORE_KEYS.USERS, next).catch(() => {})
+      }
+
+      if (!active) return
+      const safeUser = {
+        id: target.id,
+        name: target.name,
+        email: target.email || '',
+        phone: target.phone || '',
+        avatar: target.avatar || avatarUrl || '',
+        role: target.role || 'Member',
+        provider: target.provider || 'google',
+      }
+      setCurrentUser(safeUser)
+      try {
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(safeUser))
+      } catch {
+        // ignore
+      }
+      if (announce) {
+        showToast(`ยินดีต้อนรับคุณ ${safeUser.name}`)
+      }
+      if (
+        window.location.hash.includes('access_token=') ||
+        window.location.search.includes('code=')
+      ) {
+        window.history.replaceState({}, '', window.location.pathname)
+      }
+    }
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (data?.session?.user) {
+        syncGoogleUser(data.session.user, false)
+      }
+    })
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session?.user) {
+        syncGoogleUser(session.user, event === 'SIGNED_IN')
+      }
+    })
 
     return () => {
       active = false
+      sub?.subscription?.unsubscribe?.()
     }
-  }, [handleLoginSuccess])
+  }, [showToast])
 
   const handleSaveVouchers = async (next) => {
     setVouchers(next)

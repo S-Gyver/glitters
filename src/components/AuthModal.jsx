@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { KeyRound, LogIn, Mail, Phone, ShieldCheck, Sparkles, User, UserPlus, X } from 'lucide-react'
-import { WG_SUPABASE_URL } from '../lib/supabaseStore'
+import { supabase } from '../lib/supabaseStore'
 
 export async function hashPassword(raw) {
   const text = `wg_salt_2026:${String(raw || '')}`
@@ -46,12 +46,28 @@ export default function AuthModal({
 
   const hasAdminAccount = users.some((u) => (u.role || '').toLowerCase() === 'admin')
 
-  const handleGoogleLogin = () => {
-    const redirectTo = `${window.location.origin}${window.location.pathname}`
-    const oauthUrl = `${WG_SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(
-      redirectTo
-    )}`
-    window.location.href = oauthUrl
+  const handleGoogleLogin = async () => {
+    setErrorMsg('')
+    setBusy(true)
+    try {
+      const redirectTo = `${window.location.origin}${window.location.pathname}`
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo,
+          queryParams: {
+            prompt: 'select_account',
+          },
+        },
+      })
+      if (error) {
+        setErrorMsg(error.message || 'ไม่สามารถเชื่อมต่อ Google ได้')
+        setBusy(false)
+      }
+    } catch (err) {
+      setErrorMsg(err?.message || 'ไม่สามารถเชื่อมต่อ Google ได้')
+      setBusy(false)
+    }
   }
 
   const handleLoginSubmit = async (e) => {

@@ -1,5 +1,9 @@
+import { createClient } from '@supabase/supabase-js'
+
 export const WG_SUPABASE_URL = 'https://pvamvqzpyeimrypwiepn.supabase.co'
 export const WG_SUPABASE_KEY = 'sb_publishable_dTe9IXfud8n_um0KrMHgjA_Ni-rnkKd'
+
+export const supabase = createClient(WG_SUPABASE_URL, WG_SUPABASE_KEY)
 
 export const STORE_KEYS = {
   PRODUCTS: 'wg_shop_products_v1',
