@@ -15,7 +15,6 @@ import {
   X,
 } from 'lucide-react'
 import { CATEGORIES, formatTHB } from '../lib/supabaseStore'
-import AdminMenuButton from './AdminMenuButton'
 import UserMenuButton from './UserMenuButton'
 
 function SparkleStar({ className = '' }) {
@@ -319,8 +318,6 @@ export default function StorefrontView({
                 {cartCount}
               </span>
             </button>
-
-            <AdminMenuButton onOpenAdmin={onOpenAdmin} />
 
             <UserMenuButton
               currentUser={currentUser}

@@ -590,18 +590,33 @@ export default function App() {
     }
   }, [])
 
-  const handleOpenAdmin = useCallback((tab = 'dashboard') => {
-    const validTab = ADMIN_TABS.has(tab) ? tab : 'dashboard'
-    setAdminInitialTab(validTab)
-    setActiveProduct(null)
-    setViewMode('admin')
-    if (typeof window !== 'undefined') {
-      const targetHash = validTab === 'dashboard' ? '#admin' : `#admin/${validTab}`
-      if (window.location.hash !== targetHash) {
-        window.history.pushState({ view: 'admin', tab: validTab }, '', targetHash)
+  const isAdminUser = Boolean(
+    currentUser &&
+      ((currentUser.role || '').toLowerCase() === 'admin' ||
+        (currentUser.username || '').toLowerCase() === 'admin' ||
+        (currentUser.name || '').toLowerCase() === 'admin'),
+  )
+
+  const handleOpenAdmin = useCallback(
+    (tab = 'dashboard') => {
+      if (!isAdminUser) {
+        setAuthOpen(true)
+        showToast('กรุณาเข้าสู่ระบบด้วยบัญชี admin ก่อนเข้าหลังบ้าน')
+        return
       }
-    }
-  }, [])
+      const validTab = ADMIN_TABS.has(tab) ? tab : 'dashboard'
+      setAdminInitialTab(validTab)
+      setActiveProduct(null)
+      setViewMode('admin')
+      if (typeof window !== 'undefined') {
+        const targetHash = validTab === 'dashboard' ? '#admin' : `#admin/${validTab}`
+        if (window.location.hash !== targetHash) {
+          window.history.pushState({ view: 'admin', tab: validTab }, '', targetHash)
+        }
+      }
+    },
+    [isAdminUser, showToast],
+  )
 
   const handleAdminTabChange = useCallback((nextTab) => {
     const validTab = ADMIN_TABS.has(nextTab) ? nextTab : 'dashboard'
@@ -620,8 +635,13 @@ export default function App() {
       const h = window.location.hash || ''
       const aTab = parseAdminTabFromHash(h)
       if (aTab) {
-        setAdminInitialTab(aTab)
-        setViewMode('admin')
+        if (isAdminUser) {
+          setAdminInitialTab(aTab)
+          setViewMode('admin')
+        } else {
+          setViewMode('store')
+          setAuthOpen(true)
+        }
         return
       }
       const pTab = parseProfileTabFromHash(h)
@@ -649,10 +669,10 @@ export default function App() {
       window.removeEventListener('hashchange', syncFromHash)
       window.removeEventListener('popstate', syncFromHash)
     }
-  }, [products])
+  }, [products, isAdminUser])
 
   // ===== RENDER ADMIN MODE =====
-  if (viewMode === 'admin') {
+  if (viewMode === 'admin' && isAdminUser) {
     return (
       <>
         <AdminLayout

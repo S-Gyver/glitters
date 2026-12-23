@@ -20,7 +20,6 @@ import {
   ZoomIn,
 } from 'lucide-react'
 import { formatTHB } from '../lib/supabaseStore'
-import AdminMenuButton from './AdminMenuButton'
 import UserMenuButton from './UserMenuButton'
 
 function DescriptionRichContent({ text, onZoomImage }) {
@@ -342,8 +341,6 @@ export default function ProductDetailPage({
                 {cartCount}
               </span>
             </button>
-
-            <AdminMenuButton onOpenAdmin={onOpenAdmin} />
 
             <UserMenuButton
               currentUser={currentUser}

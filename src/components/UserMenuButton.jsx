@@ -44,7 +44,10 @@ export default function UserMenuButton({
     )
   }
 
-  const isAdmin = (currentUser.role || '').toLowerCase() === 'admin'
+  const isAdmin =
+    (currentUser.role || '').toLowerCase() === 'admin' ||
+    (currentUser.username || '').toLowerCase() === 'admin' ||
+    (currentUser.name || '').toLowerCase() === 'admin'
 
   return (
     <div ref={wrapRef} className="relative">

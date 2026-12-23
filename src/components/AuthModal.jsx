@@ -78,7 +78,7 @@ export default function AuthModal({
     const idPhone = normalizePhone(idClean)
 
     if (!idClean || !loginPassword) {
-      setErrorMsg('กรุณากรอกอีเมล/เบอร์โทร และรหัสผ่าน')
+      setErrorMsg('กรุณากรอกชื่อผู้ใช้/อีเมล/เบอร์โทร และรหัสผ่าน')
       return
     }
 
@@ -87,7 +87,14 @@ export default function AuthModal({
       const found = users.find((u) => {
         const uEmail = String(u.email || '').trim().toLowerCase()
         const uPhone = normalizePhone(u.phone || '')
-        return (uEmail && uEmail === idLower) || (uPhone && uPhone === idPhone)
+        const uUsername = String(u.username || '').trim().toLowerCase()
+        const uName = String(u.name || '').trim().toLowerCase()
+        return (
+          (uUsername && uUsername === idLower) ||
+          (uName && uName === idLower) ||
+          (uEmail && uEmail === idLower) ||
+          (uPhone && uPhone === idPhone)
+        )
       })
 
       if (!found) {
@@ -285,7 +292,7 @@ export default function AuthModal({
 
           <div className="flex items-center gap-3 text-[11px] text-[#9A9083]">
             <div className="h-px flex-1 bg-[#E5DEC9]" />
-            <span>หรือใช้ อีเมล / เบอร์โทร</span>
+            <span>หรือใช้ ชื่อผู้ใช้ / อีเมล / เบอร์โทร</span>
             <div className="h-px flex-1 bg-[#E5DEC9]" />
           </div>
 
@@ -299,7 +306,7 @@ export default function AuthModal({
             <form onSubmit={handleLoginSubmit} className="space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#5C5347]">
-                  อีเมล (Gmail) หรือ เบอร์โทรศัพท์
+                  ชื่อผู้ใช้ (Username) / อีเมล / เบอร์โทรศัพท์
                 </label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9A9083]" />
@@ -458,22 +465,6 @@ export default function AuthModal({
                 {busy ? 'กำลังสมัครสมาชิก...' : 'สมัครสมาชิกเลย'}
               </button>
             </form>
-          )}
-
-          {!hasAdminAccount && onOpenAdminDirect && (
-            <div className="border-t border-[#ECE4D3] pt-3 text-center">
-              <button
-                type="button"
-                onClick={() => {
-                  onClose?.()
-                  onOpenAdminDirect()
-                }}
-                className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold text-[#8A652A] hover:underline"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                เข้าสู่หน้าหลังบ้านร้านค้า (สำหรับเจ้าของร้าน)
-              </button>
-            </div>
           )}
         </div>
       </div>
