@@ -5,7 +5,6 @@ import {
   Gift,
   Heart,
   LogIn,
-  Menu,
   MessageCircle,
   RefreshCw,
   Search,
@@ -124,7 +123,6 @@ export default function StorefrontView({
   const [sort, setSort] = useState('featured')
   const [searchQuery, setSearchQuery] = useState('')
   const [visibleCount, setVisibleCount] = useState(25)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const cartCount = useMemo(() => cart.reduce((s, c) => s + c.qty, 0), [cart])
 
@@ -248,17 +246,8 @@ export default function StorefrontView({
       {/* ===== 1. FLOATING ROUNDED OBSIDIAN-GOLD HEADER (Gromuse Style) ===== */}
       <header className="sticky top-0 z-30 bg-[#F4F4F6]/90 px-3 pt-3 pb-2 backdrop-blur-md lg:px-6">
         <div className="glitter-hero-bg relative mx-auto flex max-w-7xl items-center justify-between gap-3 rounded-[22px] border border-[#D4AF6A]/40 px-4 py-3 text-white shadow-[0_10px_30px_-10px_rgba(21,19,17,0.55)] lg:px-5">
-          {/* Left: Menu + Sparkling Brand */}
+          {/* Left: Sparkling Brand */}
           <div className="flex items-center gap-2.5 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition hover:border-[#D4AF6A] hover:bg-white/15"
-              aria-label="เปิดเมนู"
-            >
-              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
-
             <a href="#top" className="flex items-center gap-2.5">
               <div className="metallic-gold-foil glitter-shimmer flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#FFF3CA]/70 shadow-md">
                 <span className="font-display text-lg font-bold text-[#231600]">W</span>
@@ -340,44 +329,6 @@ export default function StorefrontView({
             />
           </div>
         </div>
-
-        {/* Slide-down Quick Navigation Drawer */}
-        {mobileMenuOpen && (
-          <div className="mx-auto mt-2 max-w-7xl rounded-2xl border border-[#D4AF6A]/40 bg-white p-4 shadow-xl">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                {CATEGORIES.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false)
-                      jumpToCategory(c.id)
-                    }}
-                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                      category === c.id
-                        ? 'metallic-gold-foil text-[#231600]'
-                        : 'border border-[#E5E3DF] bg-[#F7F6F4] text-[#1E1B18] hover:border-[#D4AF6A]'
-                    }`}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false)
-                  onSyncAll()
-                }}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#D4AF6A] px-3 py-1.5 text-xs font-semibold text-[#8A652A] hover:bg-[#FBF4E2]"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                อัปเดตสต็อกล่าสุด
-              </button>
-            </div>
-          </div>
-        )}
       </header>
 
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-10 px-3 pb-14 pt-2 lg:px-6">
