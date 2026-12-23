@@ -35,6 +35,26 @@ const PROFILE_TABS = new Set([
   'wishlist',
 ])
 
+const ADMIN_TABS = new Set([
+  'dashboard',
+  'products',
+  'shopee',
+  'orders',
+  'users',
+  'vouchers',
+  'settings',
+])
+
+function parseAdminTabFromHash(hash) {
+  const h = String(hash || '').toLowerCase()
+  if (h === '#admin') return 'dashboard'
+  if (h.startsWith('#admin/')) {
+    const t = h.slice('#admin/'.length)
+    return ADMIN_TABS.has(t) ? t : 'dashboard'
+  }
+  return null
+}
+
 function parseProfileTabFromHash(hash) {
   const h = String(hash || '').toLowerCase()
   if (h === '#profile') return 'profile'
@@ -51,11 +71,18 @@ export default function App() {
     if (typeof window !== 'undefined') {
       const h = window.location.hash.toLowerCase()
       const q = new URLSearchParams(window.location.search)
-      if (h === '#admin' || q.get('admin') === '1') return 'admin'
+      if (parseAdminTabFromHash(h) || q.get('admin') === '1') return 'admin'
       if (parseProfileTabFromHash(h)) return 'profile'
     }
     return 'store'
   }) // 'store' | 'admin' | 'profile'
+
+  const [adminInitialTab, setAdminInitialTab] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return parseAdminTabFromHash(window.location.hash) || 'dashboard'
+    }
+    return 'dashboard'
+  })
 
   const [products, setProducts] = useState([])
   const [orders, setOrders] = useState([])
@@ -563,11 +590,37 @@ export default function App() {
     }
   }, [])
 
-  // Sync URL hash (#product/<id>, #profile/<tab>, or #admin) on initial load & browser Back/Forward
+  const handleOpenAdmin = useCallback((tab = 'dashboard') => {
+    const validTab = ADMIN_TABS.has(tab) ? tab : 'dashboard'
+    setAdminInitialTab(validTab)
+    setActiveProduct(null)
+    setViewMode('admin')
+    if (typeof window !== 'undefined') {
+      const targetHash = validTab === 'dashboard' ? '#admin' : `#admin/${validTab}`
+      if (window.location.hash !== targetHash) {
+        window.history.pushState({ view: 'admin', tab: validTab }, '', targetHash)
+      }
+    }
+  }, [])
+
+  const handleAdminTabChange = useCallback((nextTab) => {
+    const validTab = ADMIN_TABS.has(nextTab) ? nextTab : 'dashboard'
+    setAdminInitialTab(validTab)
+    if (typeof window !== 'undefined') {
+      const targetHash = validTab === 'dashboard' ? '#admin' : `#admin/${validTab}`
+      if (window.location.hash !== targetHash) {
+        window.history.replaceState({ view: 'admin', tab: validTab }, '', targetHash)
+      }
+    }
+  }, [])
+
+  // Sync URL hash (#product/<id>, #profile/<tab>, or #admin/<tab>) on initial load & browser Back/Forward
   useEffect(() => {
     const syncFromHash = () => {
       const h = window.location.hash || ''
-      if (h.toLowerCase() === '#admin') {
+      const aTab = parseAdminTabFromHash(h)
+      if (aTab) {
+        setAdminInitialTab(aTab)
         setViewMode('admin')
         return
       }
@@ -619,7 +672,9 @@ export default function App() {
           onSaveUsers={handleSaveUsers}
           onSaveVouchers={handleSaveVouchers}
           onSaveSettings={handleSaveSettings}
-          onOpenStorefront={() => setViewMode('store')}
+          onOpenStorefront={handleBackToStore}
+          initialTab={adminInitialTab}
+          onTabChange={handleAdminTabChange}
         />
         {toast && (
           <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-sm border border-champagne/50 bg-primary px-5 py-2.5 text-xs font-medium text-on-primary shadow-xl">
@@ -649,7 +704,7 @@ export default function App() {
             handleOpenProduct(prod)
           }}
           onSaveProfile={handleSaveProfilePatch}
-          onOpenAdmin={() => setViewMode('admin')}
+          onOpenAdmin={handleOpenAdmin}
           onLogout={handleLogout}
         />
         {toast && (
@@ -681,7 +736,7 @@ export default function App() {
           onOpenAuth={() => setAuthOpen(true)}
           onOpenProfile={() => handleOpenProfile('profile')}
           onOpenOrders={() => handleOpenProfile('orders')}
-          onOpenAdmin={() => setViewMode('admin')}
+          onOpenAdmin={handleOpenAdmin}
           onLogout={handleLogout}
           onNotify={showToast}
         />
@@ -703,7 +758,7 @@ export default function App() {
           onOpenAuth={() => setAuthOpen(true)}
           onOpenProfile={() => handleOpenProfile('profile')}
           onOpenOrders={() => handleOpenProfile('orders')}
-          onOpenAdmin={() => setViewMode('admin')}
+          onOpenAdmin={handleOpenAdmin}
           onLogout={handleLogout}
           onSyncAll={() => syncAllFromSupabase(true)}
           onClaimPromo={handleClaimPromo}

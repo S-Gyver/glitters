@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
   DownloadCloud,
@@ -54,9 +54,20 @@ export default function AdminLayout({
   onSaveVouchers,
   onSaveSettings,
   onOpenStorefront,
+  initialTab = 'dashboard',
+  onTabChange,
 }) {
-  const [tab, setTab] = useState('dashboard')
+  const [tab, setTab] = useState(initialTab)
   const [orderFilter, setOrderFilter] = useState('all')
+
+  useEffect(() => {
+    if (initialTab && initialTab !== tab) setTab(initialTab)
+  }, [initialTab])
+
+  const handleSelectTab = (nextTab) => {
+    setTab(nextTab)
+    onTabChange?.(nextTab)
+  }
 
   // Quick Add User state
   const [uName, setUName] = useState('')
@@ -178,7 +189,7 @@ export default function AdminLayout({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setTab(item.id)}
+                onClick={() => handleSelectTab(item.id)}
                 className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-3.5 py-2.5 text-left text-xs font-medium transition ${
                   active
                     ? 'metallic-gold-foil font-semibold shadow-sm'
