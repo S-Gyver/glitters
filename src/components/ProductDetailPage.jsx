@@ -5,12 +5,12 @@ import {
   ChevronRight,
   ExternalLink,
   Heart,
+  LogIn,
   Minus,
   Package,
   Plus,
   RefreshCw,
   Ruler,
-  Settings,
   Share2,
   ShieldCheck,
   ShoppingBag,
@@ -340,9 +340,10 @@ export default function ProductDetailPage({
               type="button"
               onClick={onOpenAdmin}
               className="flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#D4AF6A]/60 bg-white/10 px-3 text-xs font-semibold text-[#F7E7B4] transition hover:bg-[#D4AF6A] hover:text-[#231600]"
+              title="เข้าสู่ระบบ"
             >
-              <Settings className="h-4 w-4" />
-              <span className="hidden md:inline">Admin</span>
+              <LogIn className="h-4 w-4" />
+              <span className="hidden md:inline">เข้าสู่ระบบ</span>
             </button>
           </div>
         </div>
