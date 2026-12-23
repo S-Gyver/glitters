@@ -14,7 +14,6 @@ import {
   Sparkles,
   Truck,
   X,
-  Zap,
 } from 'lucide-react'
 import { CATEGORIES, formatTHB } from '../lib/supabaseStore'
 import UserMenuButton from './UserMenuButton'
@@ -306,16 +305,8 @@ export default function StorefrontView({
             )}
           </div>
 
-          {/* Right: Delivery Urgency + Circular Buttons */}
+          {/* Right: Circular Buttons */}
           <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[11px] text-[#E5E7EB] xl:flex">
-              <Zap className="h-3.5 w-3.5 fill-[#F7E7B4] text-[#F7E7B4]" />
-              <span>
-                สั่งวันนี้ จัดส่งด่วนใน{' '}
-                <strong className="font-semibold text-[#F7E7B4]">24 ชม.!</strong>
-              </span>
-            </div>
-
             <button
               type="button"
               onClick={onOpenWish}
