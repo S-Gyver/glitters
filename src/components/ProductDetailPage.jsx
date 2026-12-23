@@ -20,6 +20,7 @@ import {
   ZoomIn,
 } from 'lucide-react'
 import { formatTHB } from '../lib/supabaseStore'
+import UserMenuButton from './UserMenuButton'
 
 function DescriptionRichContent({ text, onZoomImage }) {
   const lines = String(text || '').split(/\r?\n/)
@@ -102,7 +103,11 @@ export default function ProductDetailPage({
   onOpenCart,
   onOpenWish,
   currentUser,
+  onOpenAuth,
+  onOpenProfile,
+  onOpenOrders,
   onOpenAdmin,
+  onLogout,
   onNotify,
 }) {
   const [qty, setQty] = useState(1)
@@ -337,34 +342,14 @@ export default function ProductDetailPage({
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              className="flex h-10 cursor-pointer items-center gap-1.5 rounded-full border border-[#D4AF6A]/60 bg-white/10 px-3 text-xs font-semibold text-[#F7E7B4] transition hover:bg-[#D4AF6A] hover:text-[#231600]"
-              title={currentUser ? `บัญชีของ ${currentUser.name}` : 'เข้าสู่ระบบ / สมัครสมาชิก'}
-            >
-              {currentUser ? (
-                <>
-                  {currentUser.avatar ? (
-                    <img
-                      src={currentUser.avatar}
-                      alt={currentUser.name}
-                      className="h-6 w-6 rounded-full border border-[#F7E7B4] object-cover"
-                    />
-                  ) : (
-                    <span className="metallic-gold-foil flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold text-[#231600]">
-                      {(currentUser.name || 'M').slice(0, 1).toUpperCase()}
-                    </span>
-                  )}
-                  <span className="hidden max-w-[110px] truncate md:inline">{currentUser.name}</span>
-                </>
-              ) : (
-                <>
-                  <LogIn className="h-4 w-4" />
-                  <span className="hidden md:inline">เข้าสู่ระบบ</span>
-                </>
-              )}
-            </button>
+            <UserMenuButton
+              currentUser={currentUser}
+              onOpenAuth={onOpenAuth}
+              onOpenProfile={onOpenProfile}
+              onOpenOrders={onOpenOrders}
+              onOpenAdmin={onOpenAdmin}
+              onLogout={onLogout}
+            />
           </div>
         </div>
       </header>
