@@ -555,7 +555,7 @@ export default function ProductDetailPage({
 
           {/* RIGHT COLUMN (40% -> 5 cols): UNIQLO STICKY BUY-BOX */}
           <aside className="lg:sticky lg:top-24 lg:col-span-5">
-            <div className="rounded-[24px] border border-[#D4AF6A]/45 bg-white p-6 shadow-[0_18px_42px_-16px_rgba(184,138,62,0.22)] sm:p-7 lg:flex lg:max-h-[calc(100vh-7rem)] lg:flex-col">
+            <div className="rounded-[24px] border border-[#D4AF6A]/45 bg-white p-6 shadow-[0_18px_42px_-16px_rgba(184,138,62,0.22)] sm:p-7">
               {/* Category + Sparkle Tag */}
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#FBF4E2] px-3 py-1 text-[11px] font-bold text-[#8A652A]">
@@ -594,17 +594,17 @@ export default function ProductDetailPage({
                 </span>
               </div>
 
-              {/* TIER 1: Uniqlo Circular Photo Swatches (Scrollable when many options so Buy-Box fits viewport) */}
-              <div className="mt-5 flex min-h-0 flex-col lg:flex-1">
+              {/* TIER 1: Uniqlo Circular Photo Swatches (Color / Option) */}
+              <div className="mt-5">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-[#5A5550]">
                     {product.variationName || 'สี / ตัวเลือก'}:{' '}
-                    <strong className="font-bold text-[#1E1B18]">{selectedT1 || 'ยังไม่ได้เลือก'}</strong>
+                    <strong className="font-bold text-[#1E1B18]">{selectedT1}</strong>
                   </span>
                   <span className="text-[#7D766F]">{variantStructure.tier1List.length} แบบ</span>
                 </div>
 
-                <div className="mt-2.5 flex max-h-[260px] flex-wrap content-start gap-2.5 overflow-y-auto overscroll-contain rounded-2xl border border-[#EFECE7] bg-[#FAF9F7]/65 p-2.5 lg:max-h-none lg:flex-1">
+                <div className="mt-3 flex flex-wrap gap-2.5">
                   {variantStructure.tier1List.map((opt) => {
                     const active = selectedT1 === opt.label
                     const isOos = variantStructure.isTwoTier ? opt.totalStock <= 0 : opt.stock <= 0
