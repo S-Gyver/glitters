@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
-import { MessageCircle, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Bell, MessageCircle, X } from 'lucide-react'
 import {
   DEFAULT_HOMEPAGE_CONFIG,
   DEFAULT_STORE_SETTINGS,
   STORE_KEYS,
   fetchRawCloudProducts,
+  fetchSettingUpdatedAt,
   fetchSettingValue,
   formatTHB,
   mergeHomepageConfig,
@@ -129,6 +130,33 @@ export default function App() {
     },
   ])
   const [toast, setToast] = useState('')
+  const [newOrderAlert, setNewOrderAlert] = useState(null) // { order, extraCount }
+  const knownOrderIdsRef = useRef(new Set())
+  const lastOrdersUpdatedAtRef = useRef(null)
+
+  const playNewOrderChime = useCallback(() => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext
+      if (!AudioCtx) return
+      const ctx = new AudioCtx()
+      const now = ctx.currentTime
+      ;[880, 1174.66].forEach((freq, i) => {
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.type = 'sine'
+        osc.frequency.setValueAtTime(freq, now + i * 0.12)
+        gain.gain.setValueAtTime(0.001, now + i * 0.12)
+        gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.12 + 0.02)
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.35)
+        osc.connect(gain)
+        gain.connect(ctx.destination)
+        osc.start(now + i * 0.12)
+        osc.stop(now + i * 0.12 + 0.38)
+      })
+    } catch {
+      // ignore autoplay restriction
+    }
+  }, [])
 
   const showToast = useCallback((msg) => {
     setToast(msg)
@@ -737,6 +765,99 @@ export default function App() {
     }
   }, [products, isAdminUser])
 
+  // ซิงค์รายการ ID ออเดอร์ที่รู้จักอยู่แล้ว (เพื่อตรวจจับเฉพาะออเดอร์ใหม่จริงๆ)
+  useEffect(() => {
+    if (!Array.isArray(orders)) return
+    orders.forEach((o) => {
+      if (o?.id) knownOrderIdsRef.current.add(String(o.id))
+    })
+  }, [orders])
+
+  // ระบบแจ้งเตือนออเดอร์ใหม่หน้า Admin แบบประหยัด Egress สูงสุด:
+  // 1) ใช้ Supabase Realtime WebSocket (0 polling)
+  // 2) Fallback เช็กเฉพาะ updated_at (~55 ไบต์) ทุก 30 วิ เฉพาะตอนเปิดแท็บอยู่ และจะโหลดข้อมูลออเดอร์เต็มเมื่อ timestamp เปลี่ยนจริงเท่านั้น
+  useEffect(() => {
+    if (viewMode !== 'admin' || !isAdminUser) return
+    let active = true
+
+    const pullOrdersIfChanged = async (force = false) => {
+      if (!active || document.hidden) return
+      try {
+        if (!force) {
+          const ts = await fetchSettingUpdatedAt(STORE_KEYS.ORDERS)
+          if (!active || !ts) return
+          if (!lastOrdersUpdatedAtRef.current) {
+            lastOrdersUpdatedAtRef.current = ts
+            return
+          }
+          if (ts === lastOrdersUpdatedAtRef.current) return
+          lastOrdersUpdatedAtRef.current = ts
+        }
+
+        const latest = await fetchSettingValue(STORE_KEYS.ORDERS, null)
+        if (!active || !Array.isArray(latest)) return
+
+        const newlyArrived = latest.filter(
+          (o) => o?.id && !knownOrderIdsRef.current.has(String(o.id))
+        )
+        latest.forEach((o) => {
+          if (o?.id) knownOrderIdsRef.current.add(String(o.id))
+        })
+        setOrders(latest)
+
+        if (newlyArrived.length > 0) {
+          playNewOrderChime()
+          setNewOrderAlert({
+            order: newlyArrived[0],
+            extraCount: newlyArrived.length - 1,
+          })
+        }
+      } catch {
+        // silent fail
+      }
+    }
+
+    fetchSettingUpdatedAt(STORE_KEYS.ORDERS)
+      .then((ts) => {
+        if (active && ts) lastOrdersUpdatedAtRef.current = ts
+      })
+      .catch(() => {})
+
+    // 1) Supabase Realtime listener
+    const channel = supabase
+      .channel('wg-admin-orders-watch')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'system_settings',
+          filter: `key=eq.${STORE_KEYS.ORDERS}`,
+        },
+        (payload) => {
+          const nextTs = payload?.new?.updated_at
+          if (nextTs && nextTs === lastOrdersUpdatedAtRef.current) return
+          if (nextTs) lastOrdersUpdatedAtRef.current = nextTs
+          pullOrdersIfChanged(true)
+        }
+      )
+      .subscribe()
+
+    // 2) Ultra-lightweight fallback (~55 bytes every 30s, only while tab is visible)
+    const timer = setInterval(() => pullOrdersIfChanged(false), 30000)
+    const onVisibility = () => {
+      if (!document.hidden) pullOrdersIfChanged(false)
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+
+    return () => {
+      active = false
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+      supabase.removeChannel(channel).catch?.(() => {})
+    }
+  }, [viewMode, isAdminUser, playNewOrderChime])
+
   // ===== RENDER ADMIN MODE =====
   if (viewMode === 'admin' && isAdminUser) {
     return (
@@ -766,6 +887,55 @@ export default function App() {
           initialTab={adminInitialTab}
           onTabChange={handleAdminTabChange}
         />
+        {newOrderAlert?.order && (
+          <div className="fixed right-4 top-4 z-[60] w-full max-w-sm overflow-hidden rounded-2xl border border-[#D4AF6A] bg-[#1E1B18] p-4 text-[#F7F3EA] shadow-2xl">
+            <div className="flex items-start gap-3">
+              <div className="metallic-gold-foil flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[#231600]">
+                <Bell className="h-5 w-5 animate-bounce" />
+              </div>
+              <div className="min-w-0 flex-1 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-extrabold text-[#F7E7B4]">
+                    มีคำสั่งซื้อใหม่เข้า!
+                    {newOrderAlert.extraCount > 0 ? ` (+${newOrderAlert.extraCount} ออเดอร์)` : ''}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setNewOrderAlert(null)}
+                    className="cursor-pointer rounded-full p-0.5 text-[#B8AFA3] hover:bg-white/10 hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="mt-1 font-mono text-[11px] text-[#D4AF6A]">
+                  #{newOrderAlert.order.id} · {formatTHB(newOrderAlert.order.total)}
+                </div>
+                <div className="mt-0.5 truncate text-[#E5DEC9]">
+                  ลูกค้า: {newOrderAlert.order.customerName || 'ลูกค้าหน้าเว็บ'} ({newOrderAlert.order.items?.length || 1} รายการ)
+                </div>
+                <div className="mt-2.5 flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNewOrderAlert(null)
+                      handleAdminTabChange('orders')
+                    }}
+                    className="metallic-gold-foil cursor-pointer rounded-lg px-3 py-1.5 text-[11px] font-extrabold text-[#231600]"
+                  >
+                    เปิดดูออเดอร์
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNewOrderAlert(null)}
+                    className="cursor-pointer rounded-lg border border-white/15 px-3 py-1.5 text-[11px] font-semibold text-[#D6CEC0] hover:bg-white/10"
+                  >
+                    ปิด
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
         {toast && (
           <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-sm border border-champagne/50 bg-primary px-5 py-2.5 text-xs font-medium text-on-primary shadow-xl">
             {toast}

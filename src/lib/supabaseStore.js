@@ -391,6 +391,22 @@ export async function fetchSettingValue(key, fallback = []) {
   return val !== undefined && val !== null ? val : fallback
 }
 
+// ดึงเฉพาะ timestamp updated_at (~55 ไบต์) เพื่อเช็กว่ามีออเดอร์ใหม่หรือไม่โดยแทบไม่กิน Egress
+export async function fetchSettingUpdatedAt(key) {
+  const res = await fetch(
+    `${WG_SUPABASE_URL}/rest/v1/system_settings?select=updated_at&key=eq.${encodeURIComponent(key)}`,
+    {
+      headers: {
+        apikey: WG_SUPABASE_KEY,
+        Authorization: `Bearer ${WG_SUPABASE_KEY}`,
+      },
+    },
+  )
+  if (!res.ok) return null
+  const rows = await res.json()
+  return rows?.[0]?.updated_at || null
+}
+
 export async function saveSettingValue(key, value) {
   const res = await fetch(`${WG_SUPABASE_URL}/rest/v1/system_settings`, {
     method: 'POST',
