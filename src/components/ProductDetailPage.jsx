@@ -17,6 +17,7 @@ import {
   Sparkles,
   Truck,
   X,
+  Zap,
   ZoomIn,
 } from 'lucide-react'
 import { formatTHB } from '../lib/supabaseStore'
@@ -280,6 +281,19 @@ export default function ProductDetailPage({
     for (let i = 0; i < qty; i++) {
       onAddToCart(product.id, selectedLabel || 'Freesize', displayPrice)
     }
+  }
+
+  const handleBuyNowClick = () => {
+    if (variantStructure.models.length > 1) {
+      if (!selectedT1 || (variantStructure.isTwoTier && !selectedT2)) {
+        onNotify?.('กรุณาเลือกแบบสินค้าก่อนสั่งซื้อ')
+        return
+      }
+    }
+    for (let i = 0; i < qty; i++) {
+      onAddToCart(product.id, selectedLabel || 'Freesize', displayPrice)
+    }
+    onOpenCart?.()
   }
 
   const handleShare = async () => {
@@ -772,6 +786,17 @@ export default function ProductDetailPage({
                   {displayStock > 0 ? 'เพิ่มลงในตะกร้า' : 'สินค้าหมดชั่วคราว'}
                 </button>
               </div>
+
+              {/* Buy Now Button (สั่งซื้อ) */}
+              <button
+                type="button"
+                disabled={displayStock <= 0}
+                onClick={handleBuyNowClick}
+                className="mt-2.5 flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#D4AF6A]/60 bg-[#1E1B18] text-sm font-bold text-[#F7E7B4] shadow-md transition hover:scale-[1.01] hover:bg-[#2B2520] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <Zap className="h-4 w-4 fill-[#F7E7B4] text-[#F7E7B4]" />
+                {displayStock > 0 ? 'สั่งซื้อ' : 'สินค้าหมดชั่วคราว'}
+              </button>
 
               {/* Uniqlo Secondary Row: Circular Share + Wide Outlined Wishlist Pill */}
               <div className="mt-3 flex items-center gap-2.5">
