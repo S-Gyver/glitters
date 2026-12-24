@@ -786,6 +786,7 @@ export default function App() {
           fullUserRecord={fullRecord}
           initialTab={profileInitialTab}
           myOrders={myOrders}
+          allProducts={products}
           wishedProducts={wishedProducts}
           onTabChange={handleProfileTabChange}
           onBackToStore={handleBackToStore}
@@ -794,6 +795,16 @@ export default function App() {
             handleOpenProduct(prod)
           }}
           onSaveProfile={handleSaveProfilePatch}
+          onConfirmOrderReceived={async (orderId) => {
+            const nowIso = new Date().toISOString()
+            const next = orders.map((o) =>
+              o.id === orderId
+                ? { ...o, status: 'completed', completedAt: o.completedAt || nowIso }
+                : o
+            )
+            await handleSaveOrders(next)
+            showToast(`ยืนยันรับสินค้า #${orderId} เรียบร้อยแล้ว ขอบคุณที่ใช้บริการค่ะ`)
+          }}
           onOpenAdmin={handleOpenAdmin}
           onLogout={handleLogout}
         />

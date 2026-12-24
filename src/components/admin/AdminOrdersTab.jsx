@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import {
+  CheckCircle2,
   FileText,
   Image as ImageIcon,
   MapPin,
   Package,
   Printer,
   Trash2,
+  Truck,
   User,
   X,
 } from 'lucide-react'
@@ -160,6 +162,26 @@ export default function AdminOrdersTab({
     if (!confirm(`ต้องการลบคำสั่งซื้อ #${orderId} ใช่หรือไม่?`)) return
     onSaveOrders(orders.filter((x) => x.id !== orderId))
     if (detailOrder?.id === orderId) setDetailOrder(null)
+  }
+
+  const handleUpdateOrderStatus = (orderId, nextStatus) => {
+    const nowIso = new Date().toISOString()
+    const next = orders.map((x) => {
+      if (x.id !== orderId) return x
+      const patch = { status: nextStatus }
+      if (nextStatus === 'paid' && !x.acceptedAt) patch.acceptedAt = nowIso
+      if (nextStatus === 'shipped') {
+        if (!x.acceptedAt) patch.acceptedAt = nowIso
+        if (!x.shippedAt) patch.shippedAt = nowIso
+      }
+      if (nextStatus === 'completed') {
+        if (!x.acceptedAt) patch.acceptedAt = nowIso
+        if (!x.shippedAt) patch.shippedAt = nowIso
+        if (!x.completedAt) patch.completedAt = nowIso
+      }
+      return { ...x, ...patch }
+    })
+    onSaveOrders(next)
   }
 
   const formatDateShort = (iso) => {
@@ -330,12 +352,7 @@ export default function AdminOrdersTab({
                     <div>
                       <select
                         value={o.status}
-                        onChange={(e) => {
-                          const next = orders.map((x) =>
-                            x.id === o.id ? { ...x, status: e.target.value } : x
-                          )
-                          onSaveOrders(next)
-                        }}
+                        onChange={(e) => handleUpdateOrderStatus(o.id, e.target.value)}
                         className="w-full max-w-[140px] cursor-pointer rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-[11px] font-semibold outline-none focus:border-primary"
                       >
                         {orderStatuses.map((s) => (
@@ -374,7 +391,37 @@ export default function AdminOrdersTab({
                   </div>
 
                   {/* Col 5: Actions */}
-                  <div className="flex flex-row flex-wrap items-center gap-3 lg:col-span-2 lg:flex-col lg:items-end lg:gap-1.5">
+                  <div className="flex flex-row flex-wrap items-center gap-2 lg:col-span-2 lg:flex-col lg:items-end lg:gap-1.5">
+                    {o.status === 'pending' && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateOrderStatus(o.id, 'paid')}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-[11px] font-bold text-white shadow-xs transition hover:bg-emerald-800"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        กดรับออเดอร์
+                      </button>
+                    )}
+                    {o.status === 'paid' && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateOrderStatus(o.id, 'shipped')}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-[11px] font-bold text-on-primary shadow-xs transition hover:opacity-90"
+                      >
+                        <Truck className="h-3.5 w-3.5" />
+                        ยืนยันจัดส่งแล้ว
+                      </button>
+                    )}
+                    {o.status === 'shipped' && (
+                      <button
+                        type="button"
+                        onClick={() => handleUpdateOrderStatus(o.id, 'completed')}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-800 transition hover:bg-emerald-100"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        ปิดงานสำเร็จ
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => setDetailOrder(o)}

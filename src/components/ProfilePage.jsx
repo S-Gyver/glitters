@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Bell,
   Building2,
   Camera,
+  Check,
   CheckCircle2,
+  ClipboardCheck,
+  Copy,
   CreditCard,
   Heart,
   KeyRound,
@@ -15,8 +18,10 @@ import {
   Save,
   Shield,
   ShieldCheck,
+  ShoppingBag,
   Sparkles,
   Trash2,
+  Truck,
   User,
 } from 'lucide-react'
 import { formatTHB } from '../lib/supabaseStore'
@@ -125,15 +130,24 @@ export default function ProfilePage({
   fullUserRecord,
   initialTab = 'profile',
   myOrders = [],
+  allProducts = [],
   wishedProducts = [],
   onTabChange,
   onBackToStore,
   onOpenProduct,
   onSaveProfile,
+  onConfirmOrderReceived,
   onOpenAdmin,
   onLogout,
 }) {
   const [activeTab, setActiveTab] = useState(initialTab)
+  const [orderStatusTab, setOrderStatusTab] = useState('all')
+  const [copiedTrackingId, setCopiedTrackingId] = useState('')
+  const productById = useMemo(() => {
+    const m = new Map()
+    allProducts.forEach((p) => m.set(String(p.id), p))
+    return m
+  }, [allProducts])
   useEffect(() => {
     setActiveTab(initialTab)
   }, [initialTab])
@@ -1407,54 +1421,262 @@ export default function ProfilePage({
               </>
             )}
 
-            {/* TAB 7: คำสั่งซื้อของฉัน */}
+            {/* TAB 7: คำสั่งซื้อของฉัน (พร้อม Stepper ติดตามขั้นตอน 4 ขั้น) */}
             {activeTab === 'orders' && (
               <>
                 <div className="border-b border-[#E5DEC9] pb-4">
                   <h1 className="text-2xl font-extrabold text-[#1E1B18]">คำสั่งซื้อของฉัน</h1>
                   <p className="mt-1 text-xs text-[#7D766F]">
-                    ติดตามสถานะการจัดส่งและดูประวัติการสั่งซื้อทั้งหมดของคุณ
+                    ตรวจสอบสถานะคำสั่งซื้อแบบเรียลไทม์ตั้งแต่สั่งซื้อ รับออเดอร์ จัดส่ง จนถึงรับพัสดุ
                   </p>
                 </div>
 
-                <div className="space-y-3 rounded-2xl border border-[#E5DEC9] bg-[#FFFDF9] p-6 shadow-xs">
-                  {myOrders.length === 0 ? (
-                    <div className="py-12 text-center text-xs text-[#7D766F]">
-                      ยังไม่มีประวัติคำสั่งซื้อในบัญชีนี้
+                {/* Status Filter Pills */}
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { id: 'all', label: `ทั้งหมด (${myOrders.length})` },
+                    { id: 'pending', label: `รอร้านรับออเดอร์ (${myOrders.filter((o) => o.status === 'pending').length})` },
+                    { id: 'paid', label: `กำลังเตรียมจัดส่ง (${myOrders.filter((o) => o.status === 'paid').length})` },
+                    { id: 'shipped', label: `ที่ต้องได้รับ (${myOrders.filter((o) => o.status === 'shipped').length})` },
+                    { id: 'completed', label: `สำเร็จแล้ว (${myOrders.filter((o) => o.status === 'completed').length})` },
+                    { id: 'cancelled', label: `ยกเลิก (${myOrders.filter((o) => o.status === 'cancelled').length})` },
+                  ].map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setOrderStatusTab(st.id)}
+                      className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                        orderStatusTab === st.id
+                          ? 'bg-[#1E1B18] text-[#F7E7B4] shadow-xs'
+                          : 'border border-[#E5DEC9] bg-white text-[#5C5347] hover:border-[#B68D40]'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="space-y-4">
+                  {myOrders.filter((o) => orderStatusTab === 'all' || o.status === orderStatusTab).length === 0 ? (
+                    <div className="rounded-2xl border border-[#E5DEC9] bg-[#FFFDF9] py-14 text-center text-xs text-[#7D766F] shadow-xs">
+                      <Package className="mx-auto mb-2 h-8 w-8 text-[#D4AF6A]" />
+                      ยังไม่มีคำสั่งซื้อในสถานะนี้
                     </div>
                   ) : (
-                    myOrders.map((ord) => (
-                      <div
-                        key={ord.id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EAE2D0] bg-[#FAF7F0] p-4 text-xs"
-                      >
-                        <div>
-                          <div className="font-mono text-sm font-bold text-[#1E1B18]">#{ord.id}</div>
-                          <div className="mt-0.5 text-[#7D766F]">
-                            {ord.items?.length || 0} รายการ •{' '}
-                            {ord.createdAt
-                              ? new Date(ord.createdAt).toLocaleString('th-TH', {
-                                  dateStyle: 'medium',
-                                  timeStyle: 'short',
-                                })
-                              : '-'}
-                          </div>
-                          {ord.tracking && (
-                            <div className="mt-1 font-mono text-[11px] font-bold text-[#8A652A]">
-                              เลขพัสดุ: {ord.tracking}
+                    myOrders
+                      .filter((o) => orderStatusTab === 'all' || o.status === orderStatusTab)
+                      .map((ord) => {
+                        const statusRank =
+                          ord.status === 'completed'
+                            ? 4
+                            : ord.status === 'shipped'
+                            ? 3
+                            : ord.status === 'paid'
+                            ? 2
+                            : ord.status === 'pending'
+                            ? 1
+                            : 0
+                        const isCancelled = ord.status === 'cancelled'
+                        const statusText =
+                          ord.status === 'completed'
+                            ? 'ได้รับสินค้าสำเร็จ'
+                            : ord.status === 'shipped'
+                            ? 'จัดส่งพัสดุแล้ว'
+                            : ord.status === 'paid'
+                            ? 'ร้านรับออเดอร์แล้ว • กำลังเตรียมจัดส่ง'
+                            : ord.status === 'cancelled'
+                            ? 'ยกเลิกคำสั่งซื้อแล้ว'
+                            : 'รอร้านค้าตรวจสอบ & กดรับออเดอร์'
+
+                        const steps = [
+                          { step: 1, label: 'สั่งซื้อแล้ว', icon: ShoppingBag, time: ord.createdAt },
+                          { step: 2, label: 'ร้านรับออเดอร์', icon: ClipboardCheck, time: ord.acceptedAt },
+                          { step: 3, label: 'จัดส่งแล้ว', icon: Truck, time: ord.shippedAt },
+                          { step: 4, label: 'สำเร็จ', icon: CheckCircle2, time: ord.completedAt },
+                        ]
+
+                        const fmtShort = (iso) =>
+                          iso
+                            ? new Date(iso).toLocaleString('th-TH', {
+                                day: '2-digit',
+                                month: 'short',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })
+                            : ''
+
+                        return (
+                          <div
+                            key={ord.id}
+                            className="overflow-hidden rounded-2xl border border-[#E5DEC9] bg-[#FFFDF9] shadow-xs"
+                          >
+                            {/* Order Card Header */}
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE9DC] bg-[#FAF7F0] px-5 py-3 text-xs">
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono font-extrabold text-[#1E1B18]">#{ord.id}</span>
+                                <span className="text-[#9A9083]">•</span>
+                                <span className="text-[#7D766F]">
+                                  {ord.createdAt
+                                    ? new Date(ord.createdAt).toLocaleString('th-TH', {
+                                        dateStyle: 'medium',
+                                        timeStyle: 'short',
+                                      })
+                                    : '-'}
+                                </span>
+                              </div>
+                              <span
+                                className={`rounded-full px-3 py-0.5 text-[11px] font-bold ${
+                                  isCancelled
+                                    ? 'bg-rose-100 text-rose-700'
+                                    : ord.status === 'completed'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : ord.status === 'shipped'
+                                    ? 'bg-indigo-100 text-indigo-800'
+                                    : ord.status === 'paid'
+                                    ? 'bg-sky-100 text-sky-800'
+                                    : 'bg-[#FDF6E3] text-[#8A652A]'
+                                }`}
+                              >
+                                {statusText}
+                              </span>
                             </div>
-                          )}
-                        </div>
-                        <div className="text-right">
-                          <div className="font-mono text-base font-extrabold text-[#1E1B18]">
-                            {formatTHB(ord.total)}
+
+                            {/* 4-Step Order Progress Stepper */}
+                            {!isCancelled && (
+                              <div className="border-b border-[#EFE9DC] bg-white px-5 py-4">
+                                <div className="grid grid-cols-4 gap-2">
+                                  {steps.map((st, idx) => {
+                                    const Icon = st.icon
+                                    const done = statusRank >= st.step
+                                    const current = statusRank === st.step
+                                    return (
+                                      <div key={st.step} className="relative flex flex-col items-center text-center">
+                                        {idx < steps.length - 1 && (
+                                          <div
+                                            className={`absolute left-1/2 top-4 h-0.5 w-full ${
+                                              statusRank > st.step ? 'bg-[#8A652A]' : 'bg-[#EAE2D0]'
+                                            }`}
+                                          />
+                                        )}
+                                        <div
+                                          className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 transition ${
+                                            done
+                                              ? current
+                                                ? 'border-[#8A652A] bg-[#1E1B18] text-[#F7E7B4] ring-4 ring-[#F7E7B4]/40'
+                                                : 'border-[#8A652A] bg-[#8A652A] text-white'
+                                              : 'border-[#DDD4BF] bg-[#FAF7F0] text-[#A8A095]'
+                                          }`}
+                                        >
+                                          <Icon className="h-3.5 w-3.5" />
+                                        </div>
+                                        <div
+                                          className={`mt-1.5 text-[11px] font-bold ${
+                                            done ? 'text-[#1E1B18]' : 'text-[#9A9083]'
+                                          }`}
+                                        >
+                                          {st.label}
+                                        </div>
+                                        {st.time && (
+                                          <div className="mt-0.5 text-[10px] text-[#7D766F]">{fmtShort(st.time)}</div>
+                                        )}
+                                      </div>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Items List */}
+                            <div className="divide-y divide-[#F3EEE3] px-5 py-3">
+                              {(ord.items || []).map((it, idx) => {
+                                const prod = productById.get(String(it.id))
+                                const img = it.image || prod?.image || prod?.coverImage || ''
+                                const name = it.name || prod?.name || `สินค้า #${it.id}`
+                                return (
+                                  <div key={idx} className="flex items-center gap-3 py-2.5 text-xs">
+                                    {img ? (
+                                      <img
+                                        src={img}
+                                        alt={name}
+                                        className="h-14 w-14 shrink-0 rounded-xl border border-[#EAE2D0] bg-white object-cover"
+                                      />
+                                    ) : (
+                                      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[#EAE2D0] bg-[#FAF7F0] text-[#9A9083]">
+                                        <Package className="h-5 w-5" />
+                                      </div>
+                                    )}
+                                    <div className="min-w-0 flex-1">
+                                      <div className="line-clamp-2 font-bold text-[#1E1B18]">{name}</div>
+                                      <div className="mt-0.5 text-[11px] text-[#7D766F]">
+                                        ตัวเลือก: {it.size || 'Freesize'} × {it.qty || 1}
+                                      </div>
+                                    </div>
+                                    <div className="font-mono font-bold text-[#1E1B18]">
+                                      {formatTHB((Number(it.price) || 0) * (Number(it.qty) || 1))}
+                                    </div>
+                                  </div>
+                                )
+                              })}
+                            </div>
+
+                            {/* Footer: Tracking, Address, Total, Confirm Received */}
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFE9DC] bg-[#FAF7F0]/70 px-5 py-3.5 text-xs">
+                              <div className="space-y-1">
+                                {ord.tracking && (
+                                  <div className="flex items-center gap-2">
+                                    <span className="font-semibold text-[#5C5347]">เลขพัสดุ:</span>
+                                    <span className="font-mono font-extrabold text-[#8A652A]">{ord.tracking}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        navigator.clipboard?.writeText(ord.tracking)
+                                        setCopiedTrackingId(ord.id)
+                                        setTimeout(() => setCopiedTrackingId(''), 1800)
+                                      }}
+                                      className="inline-flex cursor-pointer items-center gap-1 rounded border border-[#DDD4BF] bg-white px-2 py-0.5 text-[10px] font-bold text-[#4C4640] hover:border-[#B68D40]"
+                                    >
+                                      {copiedTrackingId === ord.id ? (
+                                        <>
+                                          <Check className="h-3 w-3 text-emerald-600" />
+                                          คัดลอกแล้ว
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy className="h-3 w-3" />
+                                          คัดลอก
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
+                                )}
+                                {ord.shippingAddress && (
+                                  <div className="line-clamp-1 max-w-md text-[11px] text-[#7D766F]">
+                                    จัดส่งไปที่: {ord.shippingAddress}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="flex items-center gap-3">
+                                <div className="text-right">
+                                  <div className="text-[11px] text-[#7D766F]">ยอดคำสั่งซื้อทั้งหมด</div>
+                                  <div className="font-mono text-base font-extrabold text-[#8A652A]">
+                                    {formatTHB(ord.total)}
+                                  </div>
+                                </div>
+                                {ord.status === 'shipped' && onConfirmOrderReceived && (
+                                  <button
+                                    type="button"
+                                    onClick={() => onConfirmOrderReceived(ord.id)}
+                                    className="cursor-pointer rounded-xl bg-[#1E1B18] px-4 py-2 text-xs font-bold text-[#F7E7B4] shadow-xs transition hover:bg-[#2F2821]"
+                                  >
+                                    ฉันได้รับสินค้าแล้ว
+                                  </button>
+                                )}
+                              </div>
+                            </div>
                           </div>
-                          <span className="mt-1 inline-block rounded-full bg-[#FDF6E3] px-2.5 py-0.5 text-[10px] font-bold text-[#8A652A]">
-                            {ord.status || 'pending'}
-                          </span>
-                        </div>
-                      </div>
-                    ))
+                        )
+                      })
                   )}
                 </div>
               </>
