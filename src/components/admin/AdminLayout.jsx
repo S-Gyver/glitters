@@ -21,6 +21,7 @@ import { CATEGORIES, formatTHB } from '../../lib/supabaseStore'
 import AdminProductsTab from './AdminProductsTab'
 import AdminHomepageTab from './AdminHomepageTab'
 import AdminOcpbLabelTab from './AdminOcpbLabelTab'
+import AdminOrdersTab from './AdminOrdersTab'
 import AdminShopeeSyncTab from './AdminShopeeSyncTab'
 
 const NAV_ITEMS = [
@@ -521,72 +522,16 @@ export default function AdminLayout({
 
           {/* 4. ORDERS */}
           {tab === 'orders' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap gap-1.5">
-                {[{ id: 'all', label: `ทั้งหมด (${orders.length})` }, ...ORDER_STATUSES].map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setOrderFilter(st.id)}
-                    className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                      orderFilter === st.id
-                        ? 'bg-primary text-on-primary'
-                        : 'border border-outline-variant bg-surface-container-lowest text-on-surface'
-                    }`}
-                  >
-                    {st.label}
-                  </button>
-                ))}
-              </div>
-
-              <div className="rounded-lg border border-outline-variant bg-surface-container-lowest p-4">
-                {orders.filter((o) => orderFilter === 'all' || o.status === orderFilter).length === 0 ? (
-                  <p className="py-10 text-center text-xs text-on-surface-variant">
-                    ยังไม่มีคำสั่งซื้อในสถานะนี้ (เมื่อลูกค้าสั่งซื้อจากหน้าร้าน ออเดอร์จะเด้งเข้ามาที่นี่อัตโนมัติ)
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {orders
-                      .filter((o) => orderFilter === 'all' || o.status === orderFilter)
-                      .map((o) => (
-                        <div key={o.id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-outline-variant bg-surface-container-low p-3.5 text-xs">
-                          <div>
-                            <div className="font-mono font-bold text-on-surface">#{o.id}</div>
-                            <div className="text-on-surface-variant">
-                              {o.customerName || 'ลูกค้าหน้าเว็บ'} · {o.items?.length || 0} รายการ ·{' '}
-                              <strong className="font-mono text-on-surface">{formatTHB(o.total)}</strong>
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <input
-                              type="text"
-                              defaultValue={o.tracking || ''}
-                              placeholder="กรอกเลขพัสดุ..."
-                              onBlur={(e) => {
-                                const next = orders.map((x) => (x.id === o.id ? { ...x, tracking: e.target.value.trim() } : x))
-                                onSaveOrders(next)
-                              }}
-                              className="w-36 rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1 font-mono text-xs"
-                            />
-                            <select
-                              value={o.status}
-                              onChange={(e) => {
-                                const next = orders.map((x) => (x.id === o.id ? { ...x, status: e.target.value } : x))
-                                onSaveOrders(next)
-                              }}
-                              className="rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1 font-semibold"
-                            >
-                              {ORDER_STATUSES.map((st) => (
-                                <option key={st.id} value={st.id}>{st.label}</option>
-                              ))}
-                            </select>
-                          </div>
-                        </div>
-                      ))}
-                  </div>
-                )}
-              </div>
-            </div>
+            <AdminOrdersTab
+              orders={orders}
+              products={products}
+              users={users}
+              storeSettings={storeSettings}
+              orderStatuses={ORDER_STATUSES}
+              orderFilter={orderFilter}
+              onChangeFilter={setOrderFilter}
+              onSaveOrders={onSaveOrders}
+            />
           )}
 
           {/* 5. USERS */}
