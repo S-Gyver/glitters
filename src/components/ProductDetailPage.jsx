@@ -164,6 +164,7 @@ export default function ProductDetailPage({
 
   const [selectedT1, setSelectedT1] = useState('')
   const [selectedT2, setSelectedT2] = useState('')
+  const [expandedMainImage, setExpandedMainImage] = useState(false)
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -171,6 +172,7 @@ export default function ProductDetailPage({
     setMobileImgIdx(0)
     setLightboxImg('')
     setSizeChartOpen(false)
+    setExpandedMainImage(false)
 
     // Default to first in-stock variant (or first variant)
     const firstInStock = variantStructure.models.find((m) => (m.stock ?? 0) > 0) || variantStructure.models[0]
@@ -418,30 +420,45 @@ export default function ProductDetailPage({
             {/* Desktop Uniqlo 2-Column Seamless Photo Grid */}
             <div className="hidden grid-cols-2 gap-2 lg:grid">
               {galleryImages.length > 0 ? (
-                galleryImages.map((img, idx) => (
-                  <div
-                    key={`${img}-${idx}`}
-                    onClick={() => setLightboxImg(img)}
-                    className={`group relative cursor-zoom-in overflow-hidden rounded-[18px] border border-[#E5E3DF] bg-white ${
-                      galleryImages.length === 1 ? 'sm:col-span-2 aspect-square max-h-[620px]' : 'aspect-square'
-                    }`}
-                  >
-                    <img
-                      src={img}
-                      alt={`${product.name} รูปที่ ${idx + 1}`}
-                      loading={idx < 2 ? 'eager' : 'lazy'}
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                    />
-                    <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#1E1B18] opacity-0 shadow-sm backdrop-blur-xs transition group-hover:opacity-100">
-                      <ZoomIn className="h-4 w-4" />
-                    </span>
-                    {idx === 0 && (
-                      <span className="metallic-gold-foil absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[10px] font-bold shadow-xs">
-                        ภาพหลัก
+                galleryImages.map((img, idx) => {
+                  const isExpandedHero = idx === 0 && (expandedMainImage || galleryImages.length === 1)
+                  return (
+                    <div
+                      key={`${img}-${idx}`}
+                      onClick={() => setLightboxImg(img)}
+                      className={`group relative cursor-zoom-in overflow-hidden rounded-[18px] border border-[#E5E3DF] bg-white transition-all duration-300 ${
+                        isExpandedHero ? 'col-span-2 aspect-square' : 'aspect-square'
+                      }`}
+                    >
+                      <img
+                        src={img}
+                        alt={`${product.name} รูปที่ ${idx + 1}`}
+                        loading={idx < 2 ? 'eager' : 'lazy'}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                      <span className="absolute bottom-3 right-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/85 text-[#1E1B18] opacity-0 shadow-sm backdrop-blur-xs transition group-hover:opacity-100">
+                        <ZoomIn className="h-4 w-4" />
                       </span>
-                    )}
-                  </div>
-                ))
+                      {idx === 0 && (
+                        <span className="metallic-gold-foil absolute left-3 top-3 rounded-full px-3 py-0.5 text-[11px] font-bold shadow-xs">
+                          {expandedMainImage ? `แบบที่เลือก: ${selectedLabel}` : 'ภาพหลัก'}
+                        </span>
+                      )}
+                      {idx === 0 && expandedMainImage && galleryImages.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            setExpandedMainImage(false)
+                          }}
+                          className="absolute right-3 top-3 cursor-pointer rounded-full border border-[#E5E3DF] bg-white/90 px-3 py-1 text-[11px] font-bold text-[#1E1B18] shadow-xs backdrop-blur-xs transition hover:bg-[#1E1B18] hover:text-[#F7E7B4]"
+                        >
+                          ดูแบบตาราง 4 ช่อง
+                        </button>
+                      )}
+                    </div>
+                  )
+                })
               ) : (
                 <div className="flex aspect-square items-center justify-center rounded-[18px] border border-[#E5E3DF] bg-white text-sm text-[#7D766F] sm:col-span-2">
                   ไม่มีรูปภาพสินค้า
@@ -587,7 +604,11 @@ export default function ProductDetailPage({
                       <button
                         key={opt.label}
                         type="button"
-                        onClick={() => setSelectedT1(opt.label)}
+                        onClick={() => {
+                          setSelectedT1(opt.label)
+                          setExpandedMainImage(true)
+                          setMobileImgIdx(0)
+                        }}
                         title={opt.label}
                         className={`group relative flex cursor-pointer items-center gap-2 rounded-full p-1 transition ${
                           active
@@ -641,7 +662,11 @@ export default function ProductDetailPage({
                         <button
                           key={sz}
                           type="button"
-                          onClick={() => setSelectedT2(sz)}
+                          onClick={() => {
+                            setSelectedT2(sz)
+                            setExpandedMainImage(true)
+                            setMobileImgIdx(0)
+                          }}
                           className={`relative flex min-h-[42px] cursor-pointer items-center justify-center overflow-hidden rounded-xl border px-2 py-1.5 text-xs font-bold transition ${
                             active
                               ? 'border-[#1E1B18] bg-[#1E1B18] text-[#F7E7B4] ring-2 ring-[#D4AF6A]/60 ring-offset-1'
