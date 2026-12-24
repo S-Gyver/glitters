@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { formatTHB } from '../../lib/supabaseStore'
+import CustomerProfileModal from './CustomerProfileModal'
 
 const PAYMENT_LABELS = {
   promptpay: 'QR พร้อมเพย์',
@@ -41,6 +42,28 @@ export default function AdminOrdersTab({
   const [detailOrder, setDetailOrder] = useState(null)
   const [slipLightbox, setSlipLightbox] = useState('')
   const [reprintConfirmOrder, setReprintConfirmOrder] = useState(null)
+  const [inspectUser, setInspectUser] = useState(null)
+
+  const resolveCustomerProfile = (order) => {
+    const oEmail = String(order.customerEmail || '').trim().toLowerCase()
+    const oPhone = String(order.customerPhone || '').replace(/[\s-]/g, '')
+    const oName = String(order.customerName || '').trim().toLowerCase()
+    const matched = users.find((u) => {
+      if (oEmail && String(u.email || '').trim().toLowerCase() === oEmail) return true
+      if (oPhone && String(u.phone || '').replace(/[\s-]/g, '') === oPhone) return true
+      if (oName && String(u.name || '').trim().toLowerCase() === oName) return true
+      return false
+    })
+    if (matched) return matched
+    return {
+      id: `guest-${order.id}`,
+      name: order.customerName || 'ลูกค้าหน้าเว็บ',
+      email: order.customerEmail || '',
+      phone: order.customerPhone || '',
+      address: order.shippingAddress || '',
+      role: 'Guest',
+    }
+  }
 
   const productMap = useMemo(() => {
     const m = new Map()
@@ -282,23 +305,30 @@ export default function AdminOrdersTab({
               >
                 {/* Card Top Header Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/70 bg-surface-container-low/70 px-4 py-2.5 text-xs">
-                  <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setInspectUser(resolveCustomerProfile(o))}
+                    title="คลิกเพื่อดูข้อมูลโปรไฟล์ลูกค้า"
+                    className="group flex cursor-pointer items-center gap-2 rounded-lg px-1 py-0.5 text-left transition hover:bg-black/5"
+                  >
                     {customerAvatar ? (
                       <img
                         src={customerAvatar}
                         alt={o.customerName}
-                        className="h-6 w-6 rounded-full border border-outline-variant bg-white object-cover"
+                        className="h-6 w-6 rounded-full border border-outline-variant bg-white object-cover group-hover:border-secondary"
                       />
                     ) : (
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-outline-variant/60 text-on-surface-variant">
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-outline-variant/60 text-on-surface-variant group-hover:bg-secondary/20 group-hover:text-secondary">
                         <User className="h-3.5 w-3.5" />
                       </span>
                     )}
-                    <span className="font-bold text-on-surface">{o.customerName || 'ลูกค้าหน้าเว็บ'}</span>
+                    <span className="font-bold text-on-surface group-hover:text-secondary group-hover:underline">
+                      {o.customerName || 'ลูกค้าหน้าเว็บ'}
+                    </span>
                     {o.customerPhone && (
                       <span className="font-mono text-[11px] text-on-surface-variant">({o.customerPhone})</span>
                     )}
-                  </div>
+                  </button>
                   <div className="font-mono text-xs font-semibold text-on-surface-variant">
                     หมายเลขคำสั่งซื้อ <span className="font-bold text-on-surface">{o.id}</span>
                   </div>
@@ -688,6 +718,13 @@ export default function AdminOrdersTab({
           </div>
         </div>
       )}
+
+      {/* Customer Profile Modal */}
+      <CustomerProfileModal
+        user={inspectUser}
+        orders={orders}
+        onClose={() => setInspectUser(null)}
+      />
 
       {/* Slip Lightbox */}
       {slipLightbox && (

@@ -23,6 +23,7 @@ import AdminHomepageTab from './AdminHomepageTab'
 import AdminOcpbLabelTab from './AdminOcpbLabelTab'
 import AdminOrdersTab from './AdminOrdersTab'
 import AdminShopeeSyncTab from './AdminShopeeSyncTab'
+import CustomerProfileModal from './CustomerProfileModal'
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'แดชบอร์ด', icon: LayoutDashboard },
@@ -86,6 +87,7 @@ export default function AdminLayout({
   const [uPhone, setUPhone] = useState('')
   const [uEmail, setUEmail] = useState('')
   const [uRole, setURole] = useState('VIP')
+  const [inspectUser, setInspectUser] = useState(null)
 
   // Quick Add Voucher state
   const [vCode, setVCode] = useState('')
@@ -560,13 +562,41 @@ export default function AdminLayout({
                   <div className="space-y-2">
                     {users.map((u) => (
                       <div key={u.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-outline-variant bg-surface-container-low px-3.5 py-2.5 text-xs">
-                        <div>
-                          <div className="font-semibold text-on-surface">{u.name}</div>
-                          <div className="font-mono text-[11px] text-on-surface-variant">
-                            {u.phone || '-'} · {u.email || '-'}
+                        <button
+                          type="button"
+                          onClick={() => setInspectUser(u)}
+                          title="คลิกเพื่อดูโปรไฟล์ผู้ใช้"
+                          className="group flex cursor-pointer items-center gap-2.5 text-left"
+                        >
+                          {u.avatar ? (
+                            <img
+                              src={u.avatar}
+                              alt={u.name}
+                              className="h-9 w-9 rounded-full border border-outline-variant bg-white object-cover group-hover:border-secondary"
+                            />
+                          ) : (
+                            <span className="metallic-gold-foil flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold text-[#231600]">
+                              {(u.name || 'U').slice(0, 1).toUpperCase()}
+                            </span>
+                          )}
+                          <div>
+                            <div className="font-semibold text-on-surface group-hover:text-secondary group-hover:underline">
+                              {u.name}
+                            </div>
+                            <div className="font-mono text-[11px] text-on-surface-variant">
+                              {u.phone || '-'} · {u.email || '-'}
+                            </div>
                           </div>
-                        </div>
+                        </button>
                         <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setInspectUser(u)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded border border-outline-variant bg-surface-container-lowest px-2.5 py-1 text-[11px] font-semibold text-on-surface hover:border-secondary hover:text-secondary"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            ดูโปรไฟล์
+                          </button>
                           <select
                             value={u.role || 'Member'}
                             onChange={(e) => {
@@ -671,6 +701,12 @@ export default function AdminLayout({
           )}
         </main>
       </div>
+
+      <CustomerProfileModal
+        user={inspectUser}
+        orders={orders}
+        onClose={() => setInspectUser(null)}
+      />
     </div>
   )
 }
