@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
+  AlertTriangle,
   CheckCircle2,
   FileText,
   Image as ImageIcon,
@@ -39,6 +40,7 @@ export default function AdminOrdersTab({
 }) {
   const [detailOrder, setDetailOrder] = useState(null)
   const [slipLightbox, setSlipLightbox] = useState('')
+  const [reprintConfirmOrder, setReprintConfirmOrder] = useState(null)
 
   const productMap = useMemo(() => {
     const m = new Map()
@@ -75,11 +77,24 @@ export default function AdminOrdersTab({
     })
   }
 
-  const handlePrintLabel = (order) => {
+  const executePrintLabel = (order) => {
     const items = getOrderItemsResolved(order)
     const isCod = order.paymentMethod === 'cod'
     const win = window.open('', '_blank', 'width=520,height=720')
     if (!win) return
+
+    // บันทึกจำนวนครั้งที่พิมพ์และเวลาพิมพ์ล่าสุดลง Supabase
+    const nowIso = new Date().toISOString()
+    const nextPrintCount = (Number(order.printCount) || 0) + 1
+    const nextOrders = orders.map((x) =>
+      x.id === order.id ? { ...x, printCount: nextPrintCount, lastPrintedAt: nowIso } : x
+    )
+    onSaveOrders(nextOrders)
+    if (detailOrder?.id === order.id) {
+      setDetailOrder((prev) =>
+        prev ? { ...prev, printCount: nextPrintCount, lastPrintedAt: nowIso } : prev
+      )
+    }
 
     const itemRowsHtml = items
       .map(
@@ -156,6 +171,14 @@ export default function AdminOrdersTab({
 </html>`)
     win.document.close()
     setTimeout(() => win.print(), 250)
+  }
+
+  const handlePrintLabel = (order) => {
+    if ((Number(order.printCount) || 0) > 0) {
+      setReprintConfirmOrder(order)
+      return
+    }
+    executePrintLabel(order)
   }
 
   const handleDeleteOrder = (orderId) => {
@@ -431,14 +454,31 @@ export default function AdminOrdersTab({
                       ดูรายละเอียดการจัดส่ง
                     </button>
                     {o.status !== 'pending' && o.status !== 'cancelled' && (
-                      <button
-                        type="button"
-                        onClick={() => handlePrintLabel(o)}
-                        className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#0B6BCB] hover:underline"
-                      >
-                        <Printer className="h-3.5 w-3.5 lg:hidden" />
-                        พิมพ์ใบปะหน้าพัสดุ
-                      </button>
+                      <div className="inline-flex items-center gap-2">
+                        {(Number(o.printCount) || 0) > 0 && (
+                          <span
+                            title={
+                              o.lastPrintedAt
+                                ? `พิมพ์ล่าสุดเมื่อ ${new Date(o.lastPrintedAt).toLocaleString('th-TH', {
+                                    dateStyle: 'short',
+                                    timeStyle: 'short',
+                                  })}`
+                                : undefined
+                            }
+                            className="font-mono text-[11px] font-bold text-emerald-700"
+                          >
+                            พิมพ์ {o.printCount}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handlePrintLabel(o)}
+                          className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#0B6BCB] hover:underline"
+                        >
+                          <Printer className="h-3.5 w-3.5 lg:hidden" />
+                          พิมพ์ใบปะหน้าพัสดุ
+                        </button>
+                      </div>
                     )}
                     <button
                       type="button"
@@ -588,6 +628,61 @@ export default function AdminOrdersTab({
                 className="cursor-pointer rounded-lg border border-outline-variant px-4 py-2 text-xs font-bold text-on-surface"
               >
                 ปิด
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reprint Warning Confirmation Popup */}
+      {reprintConfirmOrder && (
+        <div
+          onClick={() => setReprintConfirmOrder(null)}
+          className="fixed inset-0 z-[65] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm overflow-hidden rounded-2xl border border-amber-300 bg-white p-6 text-center shadow-2xl"
+          >
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
+              <AlertTriangle className="h-6 w-6" />
+            </div>
+            <h3 className="mt-3 text-base font-extrabold text-[#1E1B18]">เคยพิมพ์ใบปะหน้าไปแล้ว!</h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#5C5347]">
+              ออเดอร์ <span className="font-mono font-bold text-[#1E1B18]">#{reprintConfirmOrder.id}</span>{' '}
+              เคยพิมพ์ไปแล้ว{' '}
+              <span className="font-bold text-emerald-700">{reprintConfirmOrder.printCount} ครั้ง</span>
+              {reprintConfirmOrder.lastPrintedAt && (
+                <>
+                  <br />
+                  พิมพ์ล่าสุดเมื่อ{' '}
+                  {new Date(reprintConfirmOrder.lastPrintedAt).toLocaleString('th-TH', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  })}
+                </>
+              )}
+              <br />
+              ต้องการพิมพ์ใบปะหน้าซ้ำอีกครั้งหรือไม่?
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setReprintConfirmOrder(null)}
+                className="flex-1 cursor-pointer rounded-xl border border-[#DDD4BF] bg-[#FAF7F0] py-2.5 text-xs font-bold text-[#4C4640] transition hover:bg-[#EFE9DC]"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = reprintConfirmOrder
+                  setReprintConfirmOrder(null)
+                  executePrintLabel(target)
+                }}
+                className="flex-1 cursor-pointer rounded-xl bg-[#1E1B18] py-2.5 text-xs font-bold text-[#F7E7B4] shadow-xs transition hover:bg-[#2F2821]"
+              >
+                ตกลง (พิมพ์ซ้ำ)
               </button>
             </div>
           </div>
