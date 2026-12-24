@@ -234,7 +234,7 @@ export default function ProductDetailPage({
     }
     if (activeModel?.imageUrl) push(activeModel.imageUrl)
     if (product?.coverImage) push(product.coverImage)
-    ;(product?.images || []).forEach(push)
+      ; (product?.images || []).forEach(push)
     return list
   }, [product, activeModel])
 
@@ -266,8 +266,8 @@ export default function ProductDetailPage({
   const selectedLabel = !selectedT1
     ? 'ยังไม่ได้เลือก'
     : variantStructure.isTwoTier
-    ? `${selectedT1}${selectedT2 ? `, ${selectedT2}` : ''}`
-    : selectedT1
+      ? `${selectedT1}${selectedT2 ? `, ${selectedT2}` : ''}`
+      : selectedT1
 
   const enabledShipping = (product.shippingOptions || []).filter((s) => s.enabled)
 
@@ -422,9 +422,8 @@ export default function ProductDetailPage({
                           key={`mob-${img}-${idx}`}
                           type="button"
                           onClick={() => setMobileImgIdx(idx)}
-                          className={`h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 bg-white transition ${
-                            mobileImgIdx === idx ? 'border-[#D4AF6A] ring-1 ring-[#D4AF6A]' : 'border-transparent opacity-70'
-                          }`}
+                          className={`h-16 w-16 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 bg-white transition ${mobileImgIdx === idx ? 'border-[#D4AF6A] ring-1 ring-[#D4AF6A]' : 'border-transparent opacity-70'
+                            }`}
                         >
                           <img src={img} alt="" className="h-full w-full object-cover" />
                         </button>
@@ -448,9 +447,8 @@ export default function ProductDetailPage({
                     <div
                       key={`${img}-${idx}`}
                       onClick={() => setLightboxImg(img)}
-                      className={`group relative cursor-zoom-in overflow-hidden rounded-[18px] border border-[#E5E3DF] bg-white transition-all duration-300 ${
-                        isExpandedHero ? 'col-span-2 aspect-square' : 'aspect-square'
-                      }`}
+                      className={`group relative cursor-zoom-in overflow-hidden rounded-[18px] border border-[#E5E3DF] bg-white transition-all duration-300 ${isExpandedHero ? 'col-span-2 aspect-square' : 'aspect-square'
+                        }`}
                     >
                       <img
                         src={img}
@@ -638,11 +636,10 @@ export default function ProductDetailPage({
                           }
                         }}
                         title={opt.label}
-                        className={`group relative flex cursor-pointer items-center gap-2 rounded-full p-1 transition ${
-                          active
-                            ? 'ring-2 ring-[#1E1B18] ring-offset-2 ring-offset-white'
-                            : 'ring-1 ring-[#DCD7D0] hover:ring-[#D4AF6A]'
-                        } ${isOos ? 'opacity-50' : ''}`}
+                        className={`group relative flex cursor-pointer items-center gap-2 rounded-full p-1 transition ${active
+                          ? 'ring-2 ring-[#1E1B18] ring-offset-2 ring-offset-white'
+                          : 'ring-1 ring-[#DCD7D0] hover:ring-[#D4AF6A]'
+                          } ${isOos ? 'opacity-50' : ''}`}
                       >
                         {opt.imageUrl ? (
                           <img
@@ -700,13 +697,12 @@ export default function ProductDetailPage({
                               setMobileImgIdx(0)
                             }
                           }}
-                          className={`relative flex min-h-[42px] cursor-pointer items-center justify-center overflow-hidden rounded-xl border px-2 py-1.5 text-xs font-bold transition ${
-                            active
-                              ? 'border-[#1E1B18] bg-[#1E1B18] text-[#F7E7B4] ring-2 ring-[#D4AF6A]/60 ring-offset-1'
-                              : isOos
+                          className={`relative flex min-h-[42px] cursor-pointer items-center justify-center overflow-hidden rounded-xl border px-2 py-1.5 text-xs font-bold transition ${active
+                            ? 'border-[#1E1B18] bg-[#1E1B18] text-[#F7E7B4] ring-2 ring-[#D4AF6A]/60 ring-offset-1'
+                            : isOos
                               ? 'border-[#E5E3DF] bg-[#F7F6F4] text-[#9A948E]'
                               : 'border-[#DCD7D0] bg-white text-[#1E1B18] hover:border-[#D4AF6A]'
-                          }`}
+                            }`}
                         >
                           <span className="relative z-10 text-center leading-tight">{sz}</span>
                           {isOos && (
@@ -812,34 +808,26 @@ export default function ProductDetailPage({
                 <button
                   type="button"
                   onClick={() => onToggleWish(product.id)}
-                  className={`flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border text-xs font-bold transition ${
-                    wished
-                      ? 'border-[#D4AF6A] bg-[#FBF4E2] text-[#8A652A]'
-                      : 'border-[#DCD7D0] bg-white text-[#1E1B18] hover:border-[#D4AF6A]'
-                  }`}
+                  className={`flex h-11 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full border text-xs font-bold transition ${wished
+                    ? 'border-[#D4AF6A] bg-[#FBF4E2] text-[#8A652A]'
+                    : 'border-[#DCD7D0] bg-white text-[#1E1B18] hover:border-[#D4AF6A]'
+                    }`}
                 >
                   <Heart className={`h-4 w-4 ${wished ? 'fill-[#B88A3E] text-[#B88A3E]' : ''}`} />
                   {wished ? 'อยู่ในรายการโปรดแล้ว' : 'เพิ่มในรายการโปรด'}
                 </button>
               </div>
 
-              {/* Trust Badges + Shopee Link */}
+              {/* Trust Badges */}
               <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#EFECE7] pt-4 text-[11px] text-[#7D766F]">
                 <span className="inline-flex items-center gap-1">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#8A652A]" />
                   เปลี่ยนไซส์ฟรี 7 วัน
                 </span>
-                {product.sourceUrl && (
-                  <a
-                    href={product.sourceUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-[#8A652A] hover:underline"
-                  >
-                    ดูบน Shopee
-                    <ExternalLink className="h-3 w-3" />
-                  </a>
-                )}
+                <span className="inline-flex items-center gap-1">
+                  <Truck className="h-3.5 w-3.5 text-[#8A652A]" />
+                  พร้อมส่งจากไทย
+                </span>
               </div>
             </div>
           </aside>

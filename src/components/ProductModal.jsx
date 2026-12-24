@@ -163,18 +163,6 @@ export default function ProductModal({ product, onAddToCart, onClose }) {
                 <ShoppingBag className="h-4 w-4" />
                 เพิ่มลงถุงช้อปปิ้ง — {formatTHB(displayPrice)}
               </button>
-
-              {product.sourceUrl && (
-                <a
-                  href={product.sourceUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-sm border border-outline-variant py-2 text-xs font-medium text-on-surface-variant hover:border-primary hover:text-on-surface"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  ดูต้นฉบับบน Shopee
-                </a>
-              )}
             </div>
           </div>
         </div>
