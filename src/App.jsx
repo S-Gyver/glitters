@@ -14,6 +14,7 @@ import {
   supabase,
 } from './lib/supabaseStore'
 import AuthModal from './components/AuthModal'
+import CheckoutPage from './components/CheckoutPage'
 import ProfilePage from './components/ProfilePage'
 import ProductDetailPage from './components/ProductDetailPage'
 import StorefrontView from './components/StorefrontView'
@@ -593,15 +594,31 @@ export default function App() {
       })
     : []
 
-  const handlePlaceOrder = async () => {
-    if (cart.length === 0) return
+  const handleOpenCheckout = () => {
+    setCartOpen(false)
+    setViewMode('checkout')
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+  }
+
+  const handleSubmitCheckoutOrder = async (payload) => {
     const newOrder = {
       id: `WG-${Date.now().toString().slice(-6)}`,
-      customerName: currentUser?.name || 'ลูกค้าหน้าเว็บ',
-      customerEmail: currentUser?.email || '',
-      customerPhone: currentUser?.phone || '',
-      items: cart,
-      total: cartTotal,
+      customerName: payload.customerName || currentUser?.name || 'ลูกค้าหน้าเว็บ',
+      customerEmail: payload.customerEmail || currentUser?.email || '',
+      customerPhone: payload.customerPhone || currentUser?.phone || '',
+      shippingAddress: payload.shippingAddress || '',
+      shippingMethod: payload.shippingMethod || 'Standard Delivery',
+      shippingFee: Number(payload.shippingFee) || 0,
+      voucherCode: payload.voucherCode || '',
+      discount: Number(payload.discount) || 0,
+      note: payload.note || '',
+      paymentMethod: payload.paymentMethod || 'promptpay',
+      slipImage: payload.slipImage || '',
+      subtotal: Number(payload.subtotal) || 0,
+      total: Number(payload.total) || 0,
+      items: payload.items || cart,
       status: 'pending',
       tracking: '',
       createdAt: new Date().toISOString(),
@@ -609,7 +626,17 @@ export default function App() {
     await handleSaveOrders([newOrder, ...orders])
     setCart([])
     setCartOpen(false)
-    showToast(`สร้างคำสั่งซื้อ #${newOrder.id} เรียบร้อยแล้ว`)
+    showToast(`สั่งซื้อสำเร็จ! หมายเลขคำสั่งซื้อ #${newOrder.id}`)
+    if (currentUser) {
+      handleOpenProfile('orders')
+    } else {
+      handleBackToStore()
+    }
+  }
+
+  const handlePlaceOrder = async () => {
+    if (cart.length === 0) return
+    handleOpenCheckout()
   }
 
   const handleOpenProduct = useCallback((prod) => {
@@ -779,6 +806,34 @@ export default function App() {
     )
   }
 
+  // ===== RENDER CHECKOUT PAGE MODE =====
+  if (viewMode === 'checkout') {
+    const fullRecord = currentUser ? users.find((u) => u.id === currentUser.id) || currentUser : null
+    return (
+      <>
+        <CheckoutPage
+          cart={cart}
+          products={products}
+          vouchers={vouchers}
+          storeSettings={storeSettings}
+          currentUser={currentUser}
+          fullUserRecord={fullRecord}
+          onBack={() => setViewMode('store')}
+          onSaveUserAddresses={(nextAddresses, defaultDetail) =>
+            handleSaveProfilePatch({ addresses: nextAddresses, address: defaultDetail })
+          }
+          onSubmitOrder={handleSubmitCheckoutOrder}
+          onNotify={showToast}
+        />
+        {toast && (
+          <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-sm border border-champagne/50 bg-primary px-5 py-2.5 text-xs font-medium text-on-primary shadow-xl">
+            {toast}
+          </div>
+        )}
+      </>
+    )
+  }
+
   // ===== RENDER STOREFRONT / PRODUCT DETAIL PAGE MODE =====
   return (
     <>
@@ -792,6 +847,7 @@ export default function App() {
           onBack={handleCloseProduct}
           onSelectProduct={handleOpenProduct}
           onAddToCart={addToCart}
+          onBuyNow={handleOpenCheckout}
           onToggleWish={toggleWish}
           onOpenCart={() => setCartOpen(true)}
           onOpenWish={() => setWishOpen(true)}

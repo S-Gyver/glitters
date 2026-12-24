@@ -100,6 +100,7 @@ export default function ProductDetailPage({
   onBack,
   onSelectProduct,
   onAddToCart,
+  onBuyNow,
   onToggleWish,
   onOpenCart,
   onOpenWish,
@@ -293,7 +294,8 @@ export default function ProductDetailPage({
     for (let i = 0; i < qty; i++) {
       onAddToCart(product.id, selectedLabel || 'Freesize', displayPrice)
     }
-    onOpenCart?.()
+    if (onBuyNow) onBuyNow()
+    else onOpenCart?.()
   }
 
   const handleShare = async () => {
