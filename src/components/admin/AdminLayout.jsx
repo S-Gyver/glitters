@@ -26,13 +26,13 @@ import AdminShopeeSyncTab from './AdminShopeeSyncTab'
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'แดชบอร์ด', icon: LayoutDashboard },
-  { id: 'homepage', label: 'จัดการหน้าหลัก', icon: LayoutTemplate },
-  { id: 'products', label: 'คลังสินค้า & เพิ่มสินค้า', icon: Package },
-  { id: 'labels', label: 'พิมพ์ฉลาก สคบ.', icon: Printer },
-  { id: 'shopee', label: 'นำเข้าจาก Shopee', icon: DownloadCloud },
   { id: 'orders', label: 'คำสั่งซื้อ & จัดส่ง', icon: ShoppingBag },
+  { id: 'products', label: 'คลังสินค้า & เพิ่มสินค้า', icon: Package },
+  { id: 'vouchers', label: 'โค้ดส่วนลด', icon: Ticket, dividerBefore: true },
+  { id: 'labels', label: 'พิมพ์ฉลาก สคบ.', icon: Printer, dividerBefore: true },
+  { id: 'shopee', label: 'นำเข้าจาก Shopee', icon: DownloadCloud },
   { id: 'users', label: 'จัดการผู้ใช้ (Users)', icon: Users },
-  { id: 'vouchers', label: 'โค้ดส่วนลด', icon: Ticket },
+  { id: 'homepage', label: 'จัดการหน้าหลัก', icon: LayoutTemplate, dividerBefore: true },
   { id: 'settings', label: 'ตั้งค่าร้านค้า', icon: Settings },
 ]
 
@@ -198,30 +198,32 @@ export default function AdminLayout({
                 ? users.length
                 : null
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectTab(item.id)}
-                className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-3.5 py-2.5 text-left text-xs font-medium transition ${
-                  active
-                    ? 'metallic-gold-foil font-semibold shadow-sm'
-                    : 'text-platinum hover:bg-primary-container hover:text-on-primary'
-                }`}
-              >
-                <span className="flex items-center gap-2.5">
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </span>
-                {badge !== null && (
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold ${
-                      active ? 'bg-primary text-gold-foil' : 'bg-primary-container text-platinum'
-                    }`}
-                  >
-                    {badge}
+              <div key={item.id}>
+                {item.dividerBefore && <div className="my-2 border-t border-primary-container/80" />}
+                <button
+                  type="button"
+                  onClick={() => handleSelectTab(item.id)}
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-md px-3.5 py-2.5 text-left text-xs font-medium transition ${
+                    active
+                      ? 'metallic-gold-foil font-semibold shadow-sm'
+                      : 'text-platinum hover:bg-primary-container hover:text-on-primary'
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
                   </span>
-                )}
-              </button>
+                  {badge !== null && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                        active ? 'bg-primary text-gold-foil' : 'bg-primary-container text-platinum'
+                      }`}
+                    >
+                      {badge}
+                    </span>
+                  )}
+                </button>
+              </div>
             )
           })}
         </nav>
