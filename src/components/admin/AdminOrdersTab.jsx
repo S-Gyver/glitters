@@ -430,14 +430,16 @@ export default function AdminOrdersTab({
                       <FileText className="h-3.5 w-3.5 lg:hidden" />
                       ดูรายละเอียดการจัดส่ง
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => handlePrintLabel(o)}
-                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#0B6BCB] hover:underline"
-                    >
-                      <Printer className="h-3.5 w-3.5 lg:hidden" />
-                      พิมพ์ใบปะหน้าพัสดุ
-                    </button>
+                    {o.status !== 'pending' && o.status !== 'cancelled' && (
+                      <button
+                        type="button"
+                        onClick={() => handlePrintLabel(o)}
+                        className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-[#0B6BCB] hover:underline"
+                      >
+                        <Printer className="h-3.5 w-3.5 lg:hidden" />
+                        พิมพ์ใบปะหน้าพัสดุ
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleDeleteOrder(o.id)}
@@ -570,14 +572,16 @@ export default function AdminOrdersTab({
             </div>
 
             <div className="flex justify-end gap-2 border-t border-outline-variant px-5 py-3">
-              <button
-                type="button"
-                onClick={() => handlePrintLabel(detailOrder)}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-on-primary"
-              >
-                <Printer className="h-3.5 w-3.5" />
-                พิมพ์ใบปะหน้าพัสดุ
-              </button>
+              {detailOrder.status !== 'pending' && detailOrder.status !== 'cancelled' && (
+                <button
+                  type="button"
+                  onClick={() => handlePrintLabel(detailOrder)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-on-primary"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  พิมพ์ใบปะหน้าพัสดุ
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setDetailOrder(null)}
