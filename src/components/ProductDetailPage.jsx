@@ -174,14 +174,13 @@ export default function ProductDetailPage({
     setSizeChartOpen(false)
     setExpandedMainImage(false)
 
-    // Default to first in-stock variant (or first variant)
-    const firstInStock = variantStructure.models.find((m) => (m.stock ?? 0) > 0) || variantStructure.models[0]
-    if (variantStructure.isTwoTier && firstInStock) {
-      const parts = String(firstInStock.name || '').split(',').map((s) => s.trim())
-      setSelectedT1(parts[0] || variantStructure.tier1List[0]?.label || '')
-      setSelectedT2(parts.slice(1).join(', ') || variantStructure.tier2List[0] || '')
+    // ถ้ามีหลายตัวเลือก ให้เริ่มแบบยังไม่เลือก (กด 1 ครั้งเพื่อเลือก & ขยายภาพใหญ่, กดซ้ำเพื่อยกเลิกการเลือก)
+    if (variantStructure.models.length <= 1) {
+      const only = variantStructure.models[0]
+      setSelectedT1(only?.name || variantStructure.tier1List[0]?.label || '')
+      setSelectedT2('')
     } else {
-      setSelectedT1(firstInStock?.name || variantStructure.tier1List[0]?.label || '')
+      setSelectedT1('')
       setSelectedT2('')
     }
   }, [product?.id, variantStructure])
@@ -199,11 +198,12 @@ export default function ProductDetailPage({
 
   // Find active model matching selectedT1 (+ selectedT2 if two-tier)
   const activeModel = useMemo(() => {
+    if (variantStructure.models.length <= 1) {
+      return variantStructure.models[0] || null
+    }
+    if (!selectedT1) return null
     if (!variantStructure.isTwoTier) {
-      return (
-        variantStructure.models.find((m) => m.name === selectedT1) ||
-        variantStructure.models[0]
-      )
+      return variantStructure.models.find((m) => m.name === selectedT1) || null
     }
     return (
       variantStructure.models.find((m) => {
@@ -211,7 +211,7 @@ export default function ProductDetailPage({
         return parts[0] === selectedT1 && (parts.slice(1).join(', ') || 'Freesize') === selectedT2
       }) ||
       variantStructure.models.find((m) => String(m.name || '').split(',')[0].trim() === selectedT1) ||
-      variantStructure.models[0]
+      null
     )
   }, [variantStructure, selectedT1, selectedT2])
 
@@ -262,15 +262,23 @@ export default function ProductDetailPage({
   const displayOrig = activeModel?.originalPrice > displayPrice ? activeModel.originalPrice : product.originalPrice
   const displayStock = activeModel?.stock !== undefined ? activeModel.stock : product.stock
   const displaySku = activeModel?.sku || product.sku || product.id
-  const selectedLabel = variantStructure.isTwoTier
+  const selectedLabel = !selectedT1
+    ? 'ยังไม่ได้เลือก'
+    : variantStructure.isTwoTier
     ? `${selectedT1}${selectedT2 ? `, ${selectedT2}` : ''}`
-    : selectedT1 || 'Freesize'
+    : selectedT1
 
   const enabledShipping = (product.shippingOptions || []).filter((s) => s.enabled)
 
   const handleAddClick = () => {
+    if (variantStructure.models.length > 1) {
+      if (!selectedT1 || (variantStructure.isTwoTier && !selectedT2)) {
+        onNotify?.('กรุณาเลือกแบบสินค้าก่อนเพิ่มลงตะกร้า')
+        return
+      }
+    }
     for (let i = 0; i < qty; i++) {
-      onAddToCart(product.id, selectedLabel, displayPrice)
+      onAddToCart(product.id, selectedLabel || 'Freesize', displayPrice)
     }
   }
 
@@ -605,9 +613,15 @@ export default function ProductDetailPage({
                         key={opt.label}
                         type="button"
                         onClick={() => {
-                          setSelectedT1(opt.label)
-                          setExpandedMainImage(true)
-                          setMobileImgIdx(0)
+                          if (selectedT1 === opt.label) {
+                            setSelectedT1('')
+                            setSelectedT2('')
+                            setExpandedMainImage(false)
+                          } else {
+                            setSelectedT1(opt.label)
+                            setExpandedMainImage(true)
+                            setMobileImgIdx(0)
+                          }
                         }}
                         title={opt.label}
                         className={`group relative flex cursor-pointer items-center gap-2 rounded-full p-1 transition ${
@@ -663,9 +677,14 @@ export default function ProductDetailPage({
                           key={sz}
                           type="button"
                           onClick={() => {
-                            setSelectedT2(sz)
-                            setExpandedMainImage(true)
-                            setMobileImgIdx(0)
+                            if (selectedT2 === sz) {
+                              setSelectedT2('')
+                              if (!selectedT1) setExpandedMainImage(false)
+                            } else {
+                              setSelectedT2(sz)
+                              setExpandedMainImage(true)
+                              setMobileImgIdx(0)
+                            }
                           }}
                           className={`relative flex min-h-[42px] cursor-pointer items-center justify-center overflow-hidden rounded-xl border px-2 py-1.5 text-xs font-bold transition ${
                             active
