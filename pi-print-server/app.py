@@ -15,6 +15,7 @@ import base64
 import io
 import os
 import threading
+import time
 from flask import Flask, jsonify, make_response, request
 from flask_cors import CORS
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
@@ -24,8 +25,8 @@ import peripage
 PRINTER_NAME = os.environ.get("PERIPAGE_NAME", "PeriPage_16C6")
 PRINTER_MAC = os.environ.get("PERIPAGE_MAC", "30:39:3E:00:16:C6")
 PRINT_WIDTH_PX = 384  # PeriPage A6 (57mm, 203 DPI)
-DEFAULT_CONCENTRATION = 2  # 0=Light/Fast, 1=Normal, 2=Dark/Slow (คมชัดสุด)
-DEFAULT_THRESHOLD = 195    # ยิ่งสูงยิ่งดำเข้ม (แนะนำ 185-210 สำหรับตัวหนังสือไทย+บาร์โค้ด)
+DEFAULT_CONCENTRATION = 2  # 0=อ่อน/เร็ว, 1=กลาง, 2=เข้มจัด/ช้าลง (สูงสุดของ PeriPage A6)
+DEFAULT_THRESHOLD = 225    # ดันสูงเป็น 225 เพื่อให้ขอบตัวหนังสือไทยทุกเส้นเป็นสีดำสนิท 100%
 
 app = Flask(__name__)
 
@@ -70,13 +71,44 @@ def prepare_thermal_image(
         new_h = max(1, int(round(h * (target_width / float(w)))))
         img = img.resize((target_width, new_h), Image.Resampling.LANCZOS)
 
-    # Convert to grayscale -> sharpen edges -> boost contrast -> crisp pure black/white threshold
+    # Convert to grayscale -> sharpen edges -> high contrast -> pure 1-bit solid black (no halftone dithering!)
     gray = ImageOps.grayscale(img)
     gray = gray.filter(ImageFilter.SHARPEN)
-    gray = ImageEnhance.Contrast(gray).enhance(2.2)
-    t = max(80, min(240, int(threshold or DEFAULT_THRESHOLD)))
-    sharp_bw = gray.point(lambda p: 0 if p < t else 255, mode="L")
+    gray = ImageEnhance.Contrast(gray).enhance(2.8)
+    t = max(80, min(245, int(threshold or DEFAULT_THRESHOLD)))
+    # mode="1" ensures every pixel below threshold burns at 100% solid jet-black
+    sharp_bw = gray.point(lambda p: 0 if p < t else 255, mode="1")
     return sharp_bw
+
+
+def apply_max_darkness(printer, concentration: int = DEFAULT_CONCENTRATION):
+    """Apply maximum thermal darkness across different peripage library versions."""
+    level = max(0, min(2, int(concentration)))
+    applied = False
+    for method_name in ("setConcentration", "set_concentration"):
+        fn = getattr(printer, method_name, None)
+        if callable(fn):
+            try:
+                fn(level)
+                applied = True
+                print(f"[PeriPage] Applied {method_name}({level})")
+                break
+            except Exception as ex:
+                print(f"[PeriPage] {method_name} failed: {ex}")
+
+    # Fallback: send raw PeriPage A6 concentration command directly over Bluetooth socket
+    if not applied:
+        raw_cmd = bytes([0x10, 0xFF, 0x10, 0x00, level])
+        for sender_name in ("write", "tell", "send"):
+            fn = getattr(printer, sender_name, None)
+            if callable(fn):
+                try:
+                    fn(raw_cmd)
+                    print(f"[PeriPage] Sent raw darkness cmd via {sender_name}: {raw_cmd.hex()}")
+                    break
+                except Exception:
+                    pass
+    time.sleep(0.08)
 
 
 def send_to_peripage(
@@ -95,9 +127,8 @@ def send_to_peripage(
         printer.connect()
         try:
             printer.reset()
-            # ตั้งค่าความเข้มสูงสุด (2 = พิมพ์ช้าลง+ความร้อนสูงขึ้น ตัวหนังสือดำคมชัด)
-            if hasattr(printer, "setConcentration"):
-                printer.setConcentration(concentration)
+            time.sleep(0.05)
+            apply_max_darkness(printer, concentration)
             for _ in range(copies):
                 printer.printImage(img)
                 if feed_lines > 0:
