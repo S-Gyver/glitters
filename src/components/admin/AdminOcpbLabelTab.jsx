@@ -11,6 +11,7 @@ import {
   Printer,
   RotateCcw,
   Search,
+  Settings,
   Sparkles,
   Tag,
   Trash2,
@@ -149,6 +150,7 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
   })
   const [piStatus, setPiStatus] = useState(null) // null | { ok: boolean, text: string }
   const [piBusy, setPiBusy] = useState(false)
+  const [showPiSettings, setShowPiSettings] = useState(false)
 
   const stickerPreviewRef = useRef(null)
   const barcodeSvgRef = useRef(null)
@@ -934,44 +936,56 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-[11px] font-bold text-on-surface">
                   <Wifi className="h-3.5 w-3.5 text-secondary" />
-                  Raspberry Pi Print Server (PeriPage A6)
+                  PeriPage A6 (Raspberry Pi)
                 </span>
                 <button
                   type="button"
-                  disabled={piBusy || !cleanPiUrl}
-                  onClick={handleTestPiConnection}
-                  className="cursor-pointer rounded border border-outline-variant bg-white px-2 py-0.5 text-[10.5px] font-semibold text-on-surface hover:border-primary disabled:opacity-50"
+                  onClick={() => setShowPiSettings((v) => !v)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded border border-outline-variant bg-white px-2 py-0.5 text-[10.5px] font-semibold text-on-surface hover:border-primary"
                 >
-                  {piBusy ? 'กำลังเช็ก...' : 'ทดสอบเชื่อมต่อ'}
+                  <Settings className="h-3 w-3" />
+                  {showPiSettings ? 'ซ่อนตั้งค่า' : 'ตั้งค่า IP / ทดสอบ'}
                 </button>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="url"
-                  value={piServerUrl}
-                  onChange={(e) => handleChangePiUrl(e.target.value)}
-                  placeholder="http://192.168.1.70:5000"
-                  className="flex-1 rounded-md border border-outline-variant bg-white px-2.5 py-1.5 font-mono text-[11px] outline-none focus:border-primary"
-                />
-                {piServerUrl !== DEFAULT_PI_URL && (
-                  <button
-                    type="button"
-                    onClick={() => handleChangePiUrl(DEFAULT_PI_URL)}
-                    className="cursor-pointer rounded-md border border-outline-variant bg-white px-2 py-1.5 text-[10px] font-semibold text-on-surface-variant"
-                    title="คืนค่า IP เริ่มต้น"
-                  >
-                    ค่าเริ่มต้น
-                  </button>
-                )}
-              </div>
+              {showPiSettings && (
+                <div className="space-y-2 rounded-md border border-outline-variant/70 bg-white/80 p-2.5">
+                  <div className="flex items-center gap-1.5">
+                    <input
+                      type="url"
+                      value={piServerUrl}
+                      onChange={(e) => handleChangePiUrl(e.target.value)}
+                      placeholder="http://192.168.1.70:5000"
+                      className="flex-1 rounded-md border border-outline-variant bg-white px-2.5 py-1.5 font-mono text-[11px] outline-none focus:border-primary"
+                    />
+                    <button
+                      type="button"
+                      disabled={piBusy || !cleanPiUrl}
+                      onClick={handleTestPiConnection}
+                      className="cursor-pointer rounded-md border border-outline-variant bg-surface-container-low px-2.5 py-1.5 text-[10.5px] font-semibold text-on-surface hover:border-primary disabled:opacity-50"
+                    >
+                      {piBusy ? 'กำลังเช็ก...' : 'ทดสอบเชื่อมต่อ'}
+                    </button>
+                    {piServerUrl !== DEFAULT_PI_URL && (
+                      <button
+                        type="button"
+                        onClick={() => handleChangePiUrl(DEFAULT_PI_URL)}
+                        className="cursor-pointer rounded-md border border-outline-variant bg-white px-2 py-1.5 text-[10px] font-semibold text-on-surface-variant"
+                        title="คืนค่า IP เริ่มต้น"
+                      >
+                        ค่าเริ่มต้น
+                      </button>
+                    )}
+                  </div>
 
-              {isHttpsMixedContentRisk && (
-                <div className="flex items-start gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[10.5px] text-amber-900">
-                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
-                  <span>
-                    หน้าเว็บนี้เปิดแบบ <strong>HTTPS</strong> เบราว์เซอร์จะบล็อกการยิงไปที่ <code>http://192.168.x.x</code> แนะนำให้เปิดผ่าน <code>http://localhost:5173</code> ในวง Wi-Fi เดียวกัน หรือใช้ลิงก์ HTTPS (Cloudflare Tunnel) ของ Pi แทนครับ
-                  </span>
+                  {isHttpsMixedContentRisk && (
+                    <div className="flex items-start gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[10.5px] text-amber-900">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                      <span>
+                        หน้าเว็บนี้เปิดแบบ <strong>HTTPS</strong> เบราว์เซอร์จะบล็อกการยิงไปที่ <code>http://192.168.x.x</code> แนะนำให้ใช้ลิงก์ HTTPS (Cloudflare Tunnel) ของ Pi แทนครับ
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
