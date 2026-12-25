@@ -334,9 +334,11 @@ export default function ProductDetailPage({
               onClick={onBack}
               className="hidden cursor-pointer items-center gap-2 sm:flex"
             >
-              <div className="metallic-gold-foil glitter-shimmer flex h-8 w-8 items-center justify-center rounded-xl border border-[#FFF3CA]/70">
-                <span className="font-display text-base font-bold text-[#231600]">W</span>
-              </div>
+              <img
+                src={`${import.meta.env.BASE_URL}logo.png`}
+                alt={storeSettings.storeName}
+                className="h-9 w-9 shrink-0 rounded-full object-cover shadow-md ring-1 ring-[#D4AF6A]/70"
+              />
               <span className="metallic-gold-text font-display text-lg font-semibold tracking-tight">
                 {storeSettings.storeName}
               </span>

@@ -787,9 +787,11 @@ export default function StorefrontView({
         <div className="glitter-hero-bg relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 rounded-[20px] border border-[#D4AF6A]/40 px-3 py-2.5 text-white shadow-[0_10px_30px_-10px_rgba(21,19,17,0.55)] sm:flex-nowrap sm:gap-3 sm:rounded-[22px] sm:px-4 sm:py-3 lg:px-5">
           <div className="flex items-center gap-2 sm:gap-3">
             <a href="#top" className="flex items-center gap-2 sm:gap-2.5">
-              <div className="metallic-gold-foil glitter-shimmer flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#FFF3CA]/70 shadow-md sm:h-9 sm:w-9">
-                <span className="font-display text-base font-bold text-[#231600] sm:text-lg">W</span>
-              </div>
+              <img
+                src={`${import.meta.env.BASE_URL}logo.png`}
+                alt={storeSettings.storeName}
+                className="h-9 w-9 shrink-0 rounded-full object-cover shadow-md ring-1 ring-[#D4AF6A]/70 sm:h-10 sm:w-10"
+              />
               <span className="metallic-gold-text font-display text-base font-semibold leading-none tracking-tight sm:text-lg">
                 {storeSettings.storeName}
               </span>

@@ -176,9 +176,11 @@ export default function AdminLayout({
       {/* Left Sidebar */}
       <aside className="hidden w-64 shrink-0 flex-col border-r border-champagne/25 bg-primary text-on-primary lg:flex">
         <div className="flex items-center gap-3 border-b border-primary-container px-5 py-5">
-          <div className="glitter-shimmer flex h-9 w-9 items-center justify-center rounded-sm border border-champagne bg-primary-container font-display text-base text-gold-foil">
-            W
-          </div>
+          <img
+            src={`${import.meta.env.BASE_URL}logo.png`}
+            alt="Whatever Glitters"
+            className="h-10 w-10 shrink-0 rounded-full object-cover shadow-md ring-1 ring-champagne/60"
+          />
           <div>
             <div className="font-display text-base leading-none text-on-primary">Whatever Glitters</div>
             <div className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-gold-foil">
