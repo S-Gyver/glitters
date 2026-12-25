@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
   Check,
+  ChevronLeft,
   ChevronRight,
   ExternalLink,
   Heart,
@@ -187,16 +188,40 @@ export default function ProductDetailPage({
     }
   }, [product?.id, variantStructure])
 
+  // Combined image list for Lightbox (gallery + current clicked image if from description)
+  const lightboxImages = useMemo(() => {
+    if (!lightboxImg) return galleryImages
+    return galleryImages.includes(lightboxImg) ? galleryImages : [lightboxImg, ...galleryImages]
+  }, [galleryImages, lightboxImg])
+
+  const lightboxIndex = useMemo(() => {
+    if (!lightboxImg) return -1
+    const idx = lightboxImages.indexOf(lightboxImg)
+    return idx >= 0 ? idx : 0
+  }, [lightboxImages, lightboxImg])
+
+  const stepLightbox = (delta) => {
+    if (lightboxImages.length <= 1) return
+    const nextIdx = (lightboxIndex + delta + lightboxImages.length) % lightboxImages.length
+    setLightboxImg(lightboxImages[nextIdx])
+  }
+
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'Escape') {
         if (lightboxImg) setLightboxImg('')
         else if (sizeChartOpen) setSizeChartOpen(false)
+      } else if (lightboxImg && e.key === 'ArrowLeft') {
+        e.preventDefault()
+        stepLightbox(-1)
+      } else if (lightboxImg && e.key === 'ArrowRight') {
+        e.preventDefault()
+        stepLightbox(1)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [lightboxImg, sizeChartOpen])
+  }, [lightboxImg, sizeChartOpen, lightboxImages, lightboxIndex])
 
   // Find active model matching selectedT1 (+ selectedT2 if two-tier)
   const activeModel = useMemo(() => {
@@ -904,26 +929,93 @@ export default function ProductDetailPage({
         </div>
       </footer>
 
-      {/* ===== FULLSCREEN IMAGE LIGHTBOX ===== */}
+      {/* ===== FULLSCREEN IMAGE LIGHTBOX (With Prev/Next Arrows & Bottom Thumbnail Strip) ===== */}
       {lightboxImg && (
         <div
           onClick={() => setLightboxImg('')}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#151311]/90 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-[#151311]/92 p-3 backdrop-blur-sm sm:p-5"
         >
-          <button
-            type="button"
-            onClick={() => setLightboxImg('')}
-            className="absolute right-5 top-5 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25"
-            aria-label="ปิดภาพขยาย"
-          >
-            <X className="h-5 w-5" />
-          </button>
-          <img
-            src={lightboxImg}
-            alt={product.name}
+          {/* Top Bar: Counter + Close */}
+          <div
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[90vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl"
-          />
+            className="flex w-full max-w-5xl items-center justify-between gap-3"
+          >
+            <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 font-mono text-xs font-bold text-[#F7E7B4]">
+              {lightboxIndex + 1} / {lightboxImages.length}
+            </span>
+            <button
+              type="button"
+              onClick={() => setLightboxImg('')}
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/15 text-white transition hover:bg-white/25"
+              aria-label="ปิดภาพขยาย"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* Center Image + Left/Right Navigation Arrows */}
+          <div className="relative flex w-full max-w-5xl flex-1 items-center justify-center overflow-hidden py-3">
+            {lightboxImages.length > 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  stepLightbox(-1)
+                }}
+                className="absolute left-1 z-20 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#D4AF6A]/60 bg-[#151311]/80 text-[#F7E7B4] shadow-lg backdrop-blur-xs transition hover:scale-105 hover:bg-[#D4AF6A] hover:text-[#231600] sm:left-3 sm:h-12 sm:w-12"
+                aria-label="รูปก่อนหน้า"
+              >
+                <ChevronLeft className="h-6 w-6" />
+              </button>
+            )}
+
+            <img
+              src={lightboxImg}
+              alt={product.name}
+              onClick={(e) => e.stopPropagation()}
+              className="max-h-[72vh] max-w-[88vw] rounded-2xl object-contain shadow-2xl sm:max-w-[78vw]"
+            />
+
+            {lightboxImages.length > 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  stepLightbox(1)
+                }}
+                className="absolute right-1 z-20 flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#D4AF6A]/60 bg-[#151311]/80 text-[#F7E7B4] shadow-lg backdrop-blur-xs transition hover:scale-105 hover:bg-[#D4AF6A] hover:text-[#231600] sm:right-3 sm:h-12 sm:w-12"
+                aria-label="รูปถัดไป"
+              >
+                <ChevronRight className="h-6 w-6" />
+              </button>
+            )}
+          </div>
+
+          {/* Bottom Thumbnail Strip */}
+          {lightboxImages.length > 1 && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex max-w-full items-center gap-2 overflow-x-auto rounded-2xl border border-white/15 bg-black/50 p-2 backdrop-blur-xs"
+            >
+              {lightboxImages.map((img, idx) => {
+                const active = img === lightboxImg
+                return (
+                  <button
+                    key={`lb-${img}-${idx}`}
+                    type="button"
+                    onClick={() => setLightboxImg(img)}
+                    className={`h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-xl border-2 bg-white/10 transition sm:h-16 sm:w-16 ${
+                      active
+                        ? 'scale-105 border-[#F7E7B4] ring-2 ring-[#D4AF6A]/70'
+                        : 'border-transparent opacity-60 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={img} alt={`รูปที่ ${idx + 1}`} className="h-full w-full object-cover" />
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </div>
       )}
 
