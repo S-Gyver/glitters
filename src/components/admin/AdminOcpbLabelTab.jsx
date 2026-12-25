@@ -207,6 +207,19 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
       scale: 3,
       useCORS: true,
       logging: false,
+      onclone: (clonedDoc) => {
+        // Strip Tailwind v4 stylesheets (which contain oklch() unsupported by html2canvas)
+        clonedDoc.querySelectorAll('style, link[rel="stylesheet"]').forEach((node) => {
+          const href = node.getAttribute?.('href') || ''
+          if (href.includes('fonts.googleapis.com')) return
+          node.remove()
+        })
+        if (clonedDoc.body) {
+          clonedDoc.body.style.backgroundColor = '#ffffff'
+          clonedDoc.body.style.color = '#000000'
+          clonedDoc.body.style.margin = '0'
+        }
+      },
     })
     const targetW = 384
     const targetH = Math.max(1, Math.round((rawCanvas.height * targetW) / rawCanvas.width))
@@ -1015,15 +1028,21 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
 
             <div
               ref={stickerPreviewRef}
-              className="mx-auto rounded-lg border border-slate-300 bg-white text-black shadow-lg"
               style={{
                 width: '57mm',
                 maxWidth: '100%',
+                margin: '0 auto',
+                borderRadius: '8px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+                color: '#000000',
+                boxShadow: '0 8px 20px rgba(0,0,0,0.12)',
                 padding: '2.5mm 5mm 4mm 5mm',
                 fontFamily: "'Prompt', sans-serif",
                 fontSize: '7.2pt',
                 lineHeight: 1.3,
                 fontWeight: 700,
+                boxSizing: 'border-box',
               }}
             >
               {/* 1. ชื่อแบรนด์ */}
