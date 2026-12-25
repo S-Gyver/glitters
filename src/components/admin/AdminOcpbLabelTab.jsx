@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import html2canvas from 'html2canvas'
 import JsBarcode from 'jsbarcode'
 import QRCode from 'qrcode'
 import {
+  AlertTriangle,
   Check,
   Minus,
   Package,
@@ -12,10 +14,13 @@ import {
   Sparkles,
   Tag,
   Trash2,
+  Wifi,
 } from 'lucide-react'
 import { formatTHB } from '../../lib/supabaseStore'
 
 const DEFAULTS_STORAGE_KEY = 'wg_ocpb_label_defaults_v1'
+const PI_SERVER_STORAGE_KEY = 'wg_pi_print_server_url_v1'
+const DEFAULT_PI_URL = 'http://192.168.1.70:5000'
 
 const DEFAULT_OCPB = {
   brand: 'Whatever_Glitters',
@@ -134,8 +139,122 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
   const [printQueue, setPrintQueue] = useState([])
   const [savedToast, setSavedToast] = useState('')
 
+  // Raspberry Pi 4 PeriPage A6 Print Server state
+  const [piServerUrl, setPiServerUrl] = useState(() => {
+    try {
+      return localStorage.getItem(PI_SERVER_STORAGE_KEY) || DEFAULT_PI_URL
+    } catch {
+      return DEFAULT_PI_URL
+    }
+  })
+  const [piStatus, setPiStatus] = useState(null) // null | { ok: boolean, text: string }
+  const [piBusy, setPiBusy] = useState(false)
+
+  const stickerPreviewRef = useRef(null)
   const barcodeSvgRef = useRef(null)
   const [qrDataUrl, setQrDataUrl] = useState('')
+
+  const cleanPiUrl = String(piServerUrl || '').trim().replace(/\/+$/, '')
+  const isHttpsMixedContentRisk =
+    typeof window !== 'undefined' &&
+    window.location.protocol === 'https:' &&
+    cleanPiUrl.toLowerCase().startsWith('http://')
+
+  const handleChangePiUrl = (val) => {
+    setPiServerUrl(val)
+    setPiStatus(null)
+    try {
+      localStorage.setItem(PI_SERVER_STORAGE_KEY, val.trim())
+    } catch {
+      // ignore
+    }
+  }
+
+  const handleTestPiConnection = async () => {
+    if (!cleanPiUrl) return
+    setPiBusy(true)
+    setPiStatus(null)
+    try {
+      const ctrl = new AbortController()
+      const timer = setTimeout(() => ctrl.abort(), 5000)
+      const res = await fetch(`${cleanPiUrl}/api/health`, { signal: ctrl.signal })
+      clearTimeout(timer)
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && data.success) {
+        setPiStatus({
+          ok: true,
+          text: `เชื่อมต่อสำเร็จ: ${data.printer || 'PeriPage A6'} (${data.mac || 'พร้อมพิมพ์'})`,
+        })
+      } else {
+        setPiStatus({ ok: false, text: `เซิร์ฟเวอร์ตอบกลับ HTTP ${res.status}` })
+      }
+    } catch (err) {
+      setPiStatus({
+        ok: false,
+        text: isHttpsMixedContentRisk
+          ? 'เชื่อมต่อไม่ได้ (ติด Mixed Content: หน้าเว็บเป็น HTTPS แต่ Pi เป็น HTTP)'
+          : `เชื่อมต่อ Pi ไม่ได้ (${err?.name === 'AbortError' ? 'หมดเวลา 5 วินาที' : err?.message || 'ตรวจ IP/Wi-Fi'})`,
+      })
+    } finally {
+      setPiBusy(false)
+    }
+  }
+
+  const captureStickerAs384Base64 = async (el) => {
+    if (!el) throw new Error('ไม่พบตัวอย่างฉลากสำหรับแปลงเป็นรูปภาพ')
+    const rawCanvas = await html2canvas(el, {
+      backgroundColor: '#ffffff',
+      scale: 3,
+      useCORS: true,
+      logging: false,
+    })
+    const targetW = 384
+    const targetH = Math.max(1, Math.round((rawCanvas.height * targetW) / rawCanvas.width))
+    const outCanvas = document.createElement('canvas')
+    outCanvas.width = targetW
+    outCanvas.height = targetH
+    const ctx = outCanvas.getContext('2d')
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, targetW, targetH)
+    ctx.imageSmoothingEnabled = true
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(rawCanvas, 0, 0, targetW, targetH)
+    return outCanvas.toDataURL('image/png')
+  }
+
+  const handlePrintToPi = async () => {
+    if (!cleanPiUrl || piBusy) return
+    setPiBusy(true)
+    setPiStatus(null)
+    try {
+      const base64Image = await captureStickerAs384Base64(stickerPreviewRef.current)
+      const copies = Math.max(1, Math.min(50, Number(printCount) || 1))
+      const res = await fetch(`${cleanPiUrl}/api/print`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          image: base64Image,
+          copies,
+          feed_lines: 45,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data.success) {
+        throw new Error(data.message || `HTTP ${res.status}`)
+      }
+      const msg = data.message || `สั่งพิมพ์ออก PeriPage A6 สำเร็จ (${copies} ดวง)`
+      setPiStatus({ ok: true, text: msg })
+      setSavedToast(msg)
+      setTimeout(() => setSavedToast(''), 3000)
+    } catch (err) {
+      const errText = isHttpsMixedContentRisk
+        ? 'ส่งพิมพ์ไม่สำเร็จ: เบราว์เซอร์บล็อก HTTP จากหน้า HTTPS (ให้เปิดผ่าน http://localhost หรือใช้ HTTPS บน Pi)'
+        : `ส่งพิมพ์ไปที่ Pi ไม่สำเร็จ: ${err?.message || 'ตรวจการเชื่อมต่อ Wi-Fi'}`
+      setPiStatus({ ok: false, text: errText })
+    } finally {
+      setPiBusy(false)
+    }
+  }
 
   const filteredProducts = useMemo(() => {
     if (!searchQuery.trim()) return products.slice(0, 40)
@@ -797,22 +916,92 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
               </div>
             </div>
 
-            {/* Primary Print + Add to Queue buttons */}
+            {/* Raspberry Pi 4 — PeriPage A6 Direct Print Server Panel */}
+            <div className="space-y-2 rounded-lg border border-champagne/60 bg-secondary-container/25 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5 text-[11px] font-bold text-on-surface">
+                  <Wifi className="h-3.5 w-3.5 text-secondary" />
+                  Raspberry Pi Print Server (PeriPage A6)
+                </span>
+                <button
+                  type="button"
+                  disabled={piBusy || !cleanPiUrl}
+                  onClick={handleTestPiConnection}
+                  className="cursor-pointer rounded border border-outline-variant bg-white px-2 py-0.5 text-[10.5px] font-semibold text-on-surface hover:border-primary disabled:opacity-50"
+                >
+                  {piBusy ? 'กำลังเช็ก...' : 'ทดสอบเชื่อมต่อ'}
+                </button>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="url"
+                  value={piServerUrl}
+                  onChange={(e) => handleChangePiUrl(e.target.value)}
+                  placeholder="http://192.168.1.70:5000"
+                  className="flex-1 rounded-md border border-outline-variant bg-white px-2.5 py-1.5 font-mono text-[11px] outline-none focus:border-primary"
+                />
+                {piServerUrl !== DEFAULT_PI_URL && (
+                  <button
+                    type="button"
+                    onClick={() => handleChangePiUrl(DEFAULT_PI_URL)}
+                    className="cursor-pointer rounded-md border border-outline-variant bg-white px-2 py-1.5 text-[10px] font-semibold text-on-surface-variant"
+                    title="คืนค่า IP เริ่มต้น"
+                  >
+                    ค่าเริ่มต้น
+                  </button>
+                )}
+              </div>
+
+              {isHttpsMixedContentRisk && (
+                <div className="flex items-start gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[10.5px] text-amber-900">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                  <span>
+                    หน้าเว็บนี้เปิดแบบ <strong>HTTPS</strong> เบราว์เซอร์จะบล็อกการยิงไปที่ <code>http://192.168.x.x</code> แนะนำให้เปิดผ่าน <code>http://localhost:5173</code> ในวง Wi-Fi เดียวกัน หรือใช้ลิงก์ HTTPS (Cloudflare Tunnel) ของ Pi แทนครับ
+                  </span>
+                </div>
+              )}
+
+              {piStatus && (
+                <div
+                  className={`rounded-md px-2.5 py-1.5 text-[11px] font-semibold ${
+                    piStatus.ok
+                      ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                      : 'border border-rose-200 bg-rose-50 text-rose-700'
+                  }`}
+                >
+                  {piStatus.ok ? '🟢 ' : '🔴 '}
+                  {piStatus.text}
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={piBusy || !cleanPiUrl}
+                onClick={handlePrintToPi}
+                className="metallic-gold-foil glitter-shimmer flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-bold text-[#231600] shadow-sm transition hover:brightness-105 disabled:opacity-50"
+              >
+                <Printer className="h-4 w-4" />
+                {piBusy ? 'กำลังแปลงภาพ 384px และส่งพิมพ์...' : `พิมพ์ออก PeriPage A6 ผ่าน Pi (${printCount} ดวง)`}
+              </button>
+            </div>
+
+            {/* Browser Print + Add to Queue buttons */}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => executePrintLabels([buildCurrentLabelItem()])}
-                className="metallic-gold-foil glitter-shimmer flex cursor-pointer items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-bold text-[#231600] shadow-sm transition hover:brightness-105"
+                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-outline-variant bg-surface-container-low py-2 text-xs font-bold text-on-surface transition hover:border-primary"
               >
-                <Printer className="h-4 w-4" />
-                พิมพ์ฉลากนี้ ({printCount} ดวง)
+                <Printer className="h-3.5 w-3.5" />
+                พิมพ์ผ่านเบราว์เซอร์ ({printCount} ดวง)
               </button>
               <button
                 type="button"
                 onClick={handleAddToQueue}
-                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary py-2.5 text-xs font-bold text-gold-foil transition hover:bg-primary-container"
+                className="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-primary bg-primary py-2 text-xs font-bold text-gold-foil transition hover:bg-primary-container"
               >
-                <Plus className="h-4 w-4" />
+                <Plus className="h-3.5 w-3.5" />
                 เพิ่มเข้าคิวพิมพ์รวม
               </button>
             </div>
@@ -825,6 +1014,7 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
             </div>
 
             <div
+              ref={stickerPreviewRef}
               className="mx-auto rounded-lg border border-slate-300 bg-white text-black shadow-lg"
               style={{
                 width: '57mm',
