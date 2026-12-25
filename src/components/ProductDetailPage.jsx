@@ -334,11 +334,13 @@ export default function ProductDetailPage({
               onClick={onBack}
               className="hidden cursor-pointer items-center gap-2 sm:flex"
             >
-              <img
-                src={`${import.meta.env.BASE_URL}logo.png`}
-                alt={storeSettings.storeName}
-                className="h-9 w-9 shrink-0 rounded-full object-cover shadow-md ring-1 ring-[#D4AF6A]/70"
-              />
+              <div className="glitter-shimmer h-9 w-9 shrink-0 rounded-full shadow-md ring-1 ring-[#D4AF6A]/70">
+                <img
+                  src={`${import.meta.env.BASE_URL}logo.png`}
+                  alt={storeSettings.storeName}
+                  className="h-full w-full rounded-full object-cover"
+                />
+              </div>
               <span className="metallic-gold-text font-display text-lg font-semibold tracking-tight">
                 {storeSettings.storeName}
               </span>
