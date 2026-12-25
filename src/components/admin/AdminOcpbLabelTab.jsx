@@ -76,12 +76,12 @@ function extractPureSize(raw = '', strict = false) {
 
 function getBigSizeFontStyle(sizeStr) {
   const clean = String(sizeStr || '').trim().toUpperCase()
-  if (clean === 'FREE') return { fontSize: '14pt', lineHeight: 0.95, letterSpacing: '-0.5px' }
-  if (clean.length <= 1) return { fontSize: '38pt', lineHeight: 0.85, letterSpacing: '-1px' }
-  if (clean.length <= 2) return { fontSize: '30pt', lineHeight: 0.88, letterSpacing: '-1px' }
-  if (clean.length <= 3) return { fontSize: '24pt', lineHeight: 0.9, letterSpacing: '-0.8px' }
-  if (clean.length <= 5) return { fontSize: '15pt', lineHeight: 0.95, letterSpacing: '-0.5px' }
-  return { fontSize: '12pt', lineHeight: 1.02, letterSpacing: '-0.3px' }
+  if (clean === 'FREE') return { fontSize: '14pt', lineHeight: 1, letterSpacing: '-0.5px' }
+  if (clean.length <= 1) return { fontSize: '36pt', lineHeight: 1, letterSpacing: '-1px' }
+  if (clean.length <= 2) return { fontSize: '28pt', lineHeight: 1, letterSpacing: '-1px' }
+  if (clean.length <= 3) return { fontSize: '22pt', lineHeight: 1, letterSpacing: '-0.8px' }
+  if (clean.length <= 5) return { fontSize: '15pt', lineHeight: 1, letterSpacing: '-0.5px' }
+  return { fontSize: '12pt', lineHeight: 1.05, letterSpacing: '-0.3px' }
 }
 
 function buildBarcodeSvgMarkup(skuCode) {
@@ -220,6 +220,17 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
           clonedDoc.body.style.backgroundColor = '#ffffff'
           clonedDoc.body.style.color = '#000000'
           clonedDoc.body.style.margin = '0'
+        }
+        // Remove outer preview border/shadow and compensate html2canvas baseline shift on big size text
+        const clonedSticker = clonedDoc.querySelector('[data-ocpb-sticker="1"]')
+        if (clonedSticker) {
+          clonedSticker.style.border = 'none'
+          clonedSticker.style.borderRadius = '0'
+          clonedSticker.style.boxShadow = 'none'
+        }
+        const clonedBigSize = clonedDoc.querySelector('[data-ocpb-big-size="1"]')
+        if (clonedBigSize) {
+          clonedBigSize.style.transform = 'translateY(-6px)'
         }
       },
     })
@@ -1042,6 +1053,7 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
 
             <div
               ref={stickerPreviewRef}
+              data-ocpb-sticker="1"
               style={{
                 width: '57mm',
                 maxWidth: '100%',
@@ -1072,7 +1084,7 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
               </div>
 
               {/* 3 & 4. สี, ขนาด, วิธีใช้ + ป้ายไซส์ตัวใหญ่ */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '1px 0' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '1px 0 4px 0' }}>
                 <div style={{ flex: '1 1 auto', minWidth: 0, paddingRight: '4px' }}>
                   <div style={{ marginBottom: '2px' }}>
                     <span style={{ fontWeight: 800, marginRight: '3px' }}>สี :</span>
@@ -1089,12 +1101,14 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
                 </div>
                 {showBigSize && size && (
                   <div
+                    data-ocpb-big-size="1"
                     style={{
                       flex: '0 0 auto',
                       fontWeight: 900,
                       fontFamily: "'Arial Black', Impact, sans-serif",
                       color: '#000',
                       textAlign: 'right',
+                      paddingBottom: '2px',
                       ...bigSizeStyle,
                     }}
                   >
