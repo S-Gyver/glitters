@@ -231,8 +231,9 @@ export default function AdminProductsTab({
   // 2. Attributes / Specifications
   const [fSpecs, setFSpecs] = useState([])
 
-  // 3. Description
+  // 3. Description & Care Instructions (for OCPB Label)
   const [fDesc, setFDesc] = useState('')
+  const [fCareInstructions, setFCareInstructions] = useState('')
 
   // 4. Sales Info
   const [fVariationName, setFVariationName] = useState('สี')
@@ -282,6 +283,7 @@ export default function AdminProductsTab({
     setFRackNote('')
     setFSpecs(buildInitialSpecs([]))
     setFDesc('')
+    setFCareInstructions('')
     setFVariationName('สี')
     setFCost('0')
     setFPrice('590')
@@ -323,6 +325,7 @@ export default function AdminProductsTab({
     setFRackNote(p.rackNote || '')
     setFSpecs(buildInitialSpecs(p.specifications))
     setFDesc(p.description || '')
+    setFCareInstructions(p.careInstructions || '')
     setFVariationName(p.variationName || 'สี')
     setFCost(String(p.costPrice ?? p.price ?? 0))
     setFPrice(String(p.price ?? 0))
@@ -514,6 +517,7 @@ export default function AdminProductsTab({
           .map((s) => ({ label: String(s.label || '').trim(), value: String(s.value || '').trim() }))
           .filter((s) => s.label && s.value),
         description: fDesc.trim(),
+        careInstructions: fCareInstructions.trim(),
         variationName: fVariationName.trim() || 'สี',
         costPrice: Math.max(0, Number(fCost) || 0),
         price: basePrice,
@@ -1292,6 +1296,38 @@ export default function AdminProductsTab({
                     placeholder="รายละเอียดสินค้า, สี, ขนาด, วัสดุ, วิธีดูแลรักษา..."
                     className="w-full resize-y rounded-lg border border-outline-variant bg-surface-container-low p-4 leading-relaxed text-on-surface outline-none focus:border-primary"
                   />
+
+                  <div className="space-y-2 border-t border-outline-variant/50 pt-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="text-xs font-bold text-on-surface">
+                        ข้อแนะนำ / การดูแลรักษา <span className="font-normal text-on-surface-variant">(ดึงไปแสดงบนฉลาก สคบ. อัตโนมัติ)</span>
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { label: 'ผ้าปักเลื่อม/กลิตเตอร์', text: 'ซักมือเบาๆ ห้ามขยี้แรง ห้ามแช่น้ำนาน ห้ามรีดทับลายเลื่อม และงดปั่นแห้ง' },
+                          { label: 'เสื้อผ้าทั่วไป', text: 'ซักมือหรือซักเครื่องโหมดถนอมผ้า ตากในที่ร่ม ห้ามใช้น้ำยาฟอกขาว' },
+                          { label: 'แอคเซสซอรี่/หนัง', text: 'เช็ดทำความสะอาดด้วยผ้าชุบน้ำหมาดๆ หลีกเลี่ยงความร้อนและสารเคมี' },
+                        ].map((preset) => (
+                          <button
+                            key={preset.label}
+                            type="button"
+                            onClick={() => setFCareInstructions(preset.text)}
+                            className="cursor-pointer rounded-full border border-champagne/60 bg-secondary-container/40 px-2.5 py-0.5 text-[10.5px] font-semibold text-on-secondary-container transition hover:bg-secondary-container"
+                          >
+                            + {preset.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <textarea
+                      rows="2"
+                      maxLength={300}
+                      value={fCareInstructions}
+                      onChange={(e) => setFCareInstructions(e.target.value)}
+                      placeholder="เช่น ซักมือเบาๆ ห้ามขยี้แรง ห้ามแช่น้ำนาน ห้ามรีดทับลายเลื่อม และงดปั่นแห้ง (ถ้าเว้นว่างจะใช้ค่าเริ่มต้นของร้าน)"
+                      className="w-full resize-y rounded-lg border border-outline-variant bg-surface-container-low p-3 text-xs leading-relaxed text-on-surface outline-none focus:border-primary"
+                    />
+                  </div>
                 </section>
 
                 {/* ==================== SECTION 4: ข้อมูลการขาย ==================== */}

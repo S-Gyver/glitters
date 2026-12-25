@@ -336,7 +336,8 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
     const resolvedPrice = activeModel?.price > 0 ? activeModel.price : selectedProduct.price || 0
     setPrice(String(resolvedPrice))
     setSku(activeModel?.sku || selectedProduct.sku || selectedProduct.id || 'WG-001')
-  }, [selectedProduct, selectedModelIdx])
+    setCare(selectedProduct.careInstructions || savedDefaults.care)
+  }, [selectedProduct, selectedModelIdx, savedDefaults.care])
 
   // Render live SVG Barcode + QR Code whenever sku changes
   useEffect(() => {

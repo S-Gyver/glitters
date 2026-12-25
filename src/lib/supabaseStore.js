@@ -370,6 +370,7 @@ export function normalizeProduct(raw, idx = 0) {
     rackLocation: String(raw?.rackLocation || '').trim(),
     rackNote: String(raw?.rackNote || '').trim(),
     description: String(raw?.description || '').trim() || 'สินค้าพร้อมส่งจากคลัง Whatever Glitters',
+    careInstructions: String(raw?.careInstructions || '').trim(),
     sourceUrl: raw?.sourceUrl || '',
     source: raw?.source || 'manual',
     updatedAt: raw?.updatedAt || new Date().toISOString(),
