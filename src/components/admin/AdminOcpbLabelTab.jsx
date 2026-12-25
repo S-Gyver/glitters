@@ -21,7 +21,7 @@ import { formatTHB } from '../../lib/supabaseStore'
 
 const DEFAULTS_STORAGE_KEY = 'wg_ocpb_label_defaults_v1'
 const PI_SERVER_STORAGE_KEY = 'wg_pi_print_server_url_v1'
-const DEFAULT_PI_URL = 'http://192.168.1.70:5000'
+const DEFAULT_PI_URL = 'https://largest-preparing-salmon-egg.trycloudflare.com'
 
 const DEFAULT_OCPB = {
   brand: 'Whatever_Glitters',
@@ -936,7 +936,7 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-[11px] font-bold text-on-surface">
                   <Wifi className="h-3.5 w-3.5 text-secondary" />
-                  PeriPage A6 (Raspberry Pi)
+                  PeriPage A6
                 </span>
                 <button
                   type="button"
@@ -1009,7 +1009,7 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
                 className="metallic-gold-foil glitter-shimmer flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-bold text-[#231600] shadow-sm transition hover:brightness-105 disabled:opacity-50"
               >
                 <Printer className="h-4 w-4" />
-                {piBusy ? 'กำลังแปลงภาพ 384px และส่งพิมพ์...' : `พิมพ์ออก PeriPage A6 ผ่าน Pi (${printCount} ดวง)`}
+                {piBusy ? 'กำลังแปลงภาพ 384px และส่งพิมพ์...' : `พิมพ์ออก PeriPage A6 (${printCount} ดวง)`}
               </button>
             </div>
 
