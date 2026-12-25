@@ -12,6 +12,7 @@ export const STORE_KEYS = {
   VOUCHERS: 'wg_shop_vouchers_v1',
   SETTINGS: 'wg_shop_settings_v1',
   HOMEPAGE: 'wg_shop_homepage_v1',
+  PI_PRINTER: 'wg_shop_pi_printer_url_v1',
 }
 
 export const WG_STORE_KEY = STORE_KEYS.PRODUCTS

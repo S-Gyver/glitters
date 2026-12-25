@@ -17,7 +17,7 @@ import {
   Trash2,
   Wifi,
 } from 'lucide-react'
-import { formatTHB } from '../../lib/supabaseStore'
+import { STORE_KEYS, fetchSettingValue, formatTHB } from '../../lib/supabaseStore'
 
 const DEFAULTS_STORAGE_KEY = 'wg_ocpb_label_defaults_v1'
 const PI_SERVER_STORAGE_KEY = 'wg_pi_print_server_url_v1'
@@ -151,6 +151,28 @@ export default function AdminOcpbLabelTab({ products = [], storeSettings }) {
   const [piStatus, setPiStatus] = useState(null) // null | { ok: boolean, text: string }
   const [piBusy, setPiBusy] = useState(false)
   const [showPiSettings, setShowPiSettings] = useState(false)
+
+  // Auto-sync latest Pi Cloudflare Tunnel URL from Supabase on mount (so Pi reboots work automatically!)
+  useEffect(() => {
+    let active = true
+    fetchSettingValue(STORE_KEYS.PI_PRINTER, null)
+      .then((val) => {
+        if (!active || !val) return
+        const cloudUrl = typeof val === 'string' ? val : val?.url
+        if (cloudUrl && typeof cloudUrl === 'string' && cloudUrl.startsWith('http')) {
+          setPiServerUrl(cloudUrl.trim())
+          try {
+            localStorage.setItem(PI_SERVER_STORAGE_KEY, cloudUrl.trim())
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
 
   const stickerPreviewRef = useRef(null)
   const barcodeSvgRef = useRef(null)
