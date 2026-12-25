@@ -17,13 +17,15 @@ import os
 import threading
 from flask import Flask, jsonify, make_response, request
 from flask_cors import CORS
-from PIL import Image, ImageOps
+from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 import peripage
 
 # ===== Printer Configuration =====
 PRINTER_NAME = os.environ.get("PERIPAGE_NAME", "PeriPage_16C6")
 PRINTER_MAC = os.environ.get("PERIPAGE_MAC", "30:39:3E:00:16:C6")
 PRINT_WIDTH_PX = 384  # PeriPage A6 (57mm, 203 DPI)
+DEFAULT_CONCENTRATION = 2  # 0=Light/Fast, 1=Normal, 2=Dark/Slow (คมชัดสุด)
+DEFAULT_THRESHOLD = 195    # ยิ่งสูงยิ่งดำเข้ม (แนะนำ 185-210 สำหรับตัวหนังสือไทย+บาร์โค้ด)
 
 app = Flask(__name__)
 
@@ -44,8 +46,12 @@ def add_pna_headers(response):
     return response
 
 
-def prepare_thermal_image(raw_bytes: bytes, target_width: int = PRINT_WIDTH_PX) -> Image.Image:
-    """Convert raw image bytes into crisp 384px wide grayscale thermal image."""
+def prepare_thermal_image(
+    raw_bytes: bytes,
+    target_width: int = PRINT_WIDTH_PX,
+    threshold: int = DEFAULT_THRESHOLD,
+) -> Image.Image:
+    """Convert raw image bytes into razor-sharp 384px pure B&W thermal image (no faint halftone dots)."""
     img = Image.open(io.BytesIO(raw_bytes))
 
     # Flatten alpha channel onto pure white background
@@ -64,21 +70,34 @@ def prepare_thermal_image(raw_bytes: bytes, target_width: int = PRINT_WIDTH_PX) 
         new_h = max(1, int(round(h * (target_width / float(w)))))
         img = img.resize((target_width, new_h), Image.Resampling.LANCZOS)
 
-    # Convert to crisp grayscale & boost contrast slightly for sharp Thai text & barcodes
+    # Convert to grayscale -> sharpen edges -> boost contrast -> crisp pure black/white threshold
     gray = ImageOps.grayscale(img)
-    return gray
+    gray = gray.filter(ImageFilter.SHARPEN)
+    gray = ImageEnhance.Contrast(gray).enhance(2.2)
+    t = max(80, min(240, int(threshold or DEFAULT_THRESHOLD)))
+    sharp_bw = gray.point(lambda p: 0 if p < t else 255, mode="L")
+    return sharp_bw
 
 
-def send_to_peripage(img: Image.Image, copies: int = 1, feed_lines: int = 45):
-    """Connect to PeriPage A6 via Bluetooth and print N copies."""
+def send_to_peripage(
+    img: Image.Image,
+    copies: int = 1,
+    feed_lines: int = 45,
+    concentration: int = DEFAULT_CONCENTRATION,
+):
+    """Connect to PeriPage A6 via Bluetooth, set max darkness/slow speed, and print N copies."""
     copies = max(1, min(50, int(copies or 1)))
     feed_lines = max(0, min(150, int(feed_lines or 45)))
+    concentration = max(0, min(2, int(concentration if concentration is not None else DEFAULT_CONCENTRATION)))
 
     with print_lock:
         printer = peripage.Printer(PRINTER_MAC, peripage.PrinterType.A6)
         printer.connect()
         try:
             printer.reset()
+            # ตั้งค่าความเข้มสูงสุด (2 = พิมพ์ช้าลง+ความร้อนสูงขึ้น ตัวหนังสือดำคมชัด)
+            if hasattr(printer, "setConcentration"):
+                printer.setConcentration(concentration)
             for _ in range(copies):
                 printer.printImage(img)
                 if feed_lines > 0:
