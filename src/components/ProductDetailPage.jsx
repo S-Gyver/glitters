@@ -188,41 +188,6 @@ export default function ProductDetailPage({
     }
   }, [product?.id, variantStructure])
 
-  // Combined image list for Lightbox (gallery + current clicked image if from description)
-  const lightboxImages = useMemo(() => {
-    if (!lightboxImg) return galleryImages
-    return galleryImages.includes(lightboxImg) ? galleryImages : [lightboxImg, ...galleryImages]
-  }, [galleryImages, lightboxImg])
-
-  const lightboxIndex = useMemo(() => {
-    if (!lightboxImg) return -1
-    const idx = lightboxImages.indexOf(lightboxImg)
-    return idx >= 0 ? idx : 0
-  }, [lightboxImages, lightboxImg])
-
-  const stepLightbox = (delta) => {
-    if (lightboxImages.length <= 1) return
-    const nextIdx = (lightboxIndex + delta + lightboxImages.length) % lightboxImages.length
-    setLightboxImg(lightboxImages[nextIdx])
-  }
-
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Escape') {
-        if (lightboxImg) setLightboxImg('')
-        else if (sizeChartOpen) setSizeChartOpen(false)
-      } else if (lightboxImg && e.key === 'ArrowLeft') {
-        e.preventDefault()
-        stepLightbox(-1)
-      } else if (lightboxImg && e.key === 'ArrowRight') {
-        e.preventDefault()
-        stepLightbox(1)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [lightboxImg, sizeChartOpen, lightboxImages, lightboxIndex])
-
   // Find active model matching selectedT1 (+ selectedT2 if two-tier)
   const activeModel = useMemo(() => {
     if (variantStructure.models.length <= 1) {
@@ -263,6 +228,41 @@ export default function ProductDetailPage({
       ; (product?.images || []).forEach(push)
     return list
   }, [product, activeModel])
+
+  // Combined image list for Lightbox (gallery + current clicked image if from description)
+  const lightboxImages = useMemo(() => {
+    if (!lightboxImg) return galleryImages
+    return galleryImages.includes(lightboxImg) ? galleryImages : [lightboxImg, ...galleryImages]
+  }, [galleryImages, lightboxImg])
+
+  const lightboxIndex = useMemo(() => {
+    if (!lightboxImg) return -1
+    const idx = lightboxImages.indexOf(lightboxImg)
+    return idx >= 0 ? idx : 0
+  }, [lightboxImages, lightboxImg])
+
+  const stepLightbox = (delta) => {
+    if (lightboxImages.length <= 1) return
+    const nextIdx = (lightboxIndex + delta + lightboxImages.length) % lightboxImages.length
+    setLightboxImg(lightboxImages[nextIdx])
+  }
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (lightboxImg) setLightboxImg('')
+        else if (sizeChartOpen) setSizeChartOpen(false)
+      } else if (lightboxImg && e.key === 'ArrowLeft') {
+        e.preventDefault()
+        stepLightbox(-1)
+      } else if (lightboxImg && e.key === 'ArrowRight') {
+        e.preventDefault()
+        stepLightbox(1)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [lightboxImg, sizeChartOpen, lightboxImages, lightboxIndex])
 
   // Related products (same category first, excluding current)
   const relatedProducts = useMemo(() => {
