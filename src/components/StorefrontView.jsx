@@ -270,7 +270,7 @@ export default function StorefrontView({
       return (
         <section
           key="hero"
-          className="glitter-hero-bg relative overflow-hidden rounded-[22px] border border-[#D4AF6A]/40 text-white shadow-[0_20px_50px_-20px_rgba(21,19,17,0.65)] sm:rounded-[28px] lg:min-h-[460px]"
+          className="glitter-hero-bg relative isolate overflow-hidden rounded-[22px] border border-[#D4AF6A]/40 text-white shadow-[0_20px_50px_-20px_rgba(21,19,17,0.65)] sm:rounded-[28px] lg:min-h-[460px]"
         >
           <div className="glitter-stardust pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
           <SparkleStar className="star-twinkle-1 pointer-events-none absolute left-[8%] top-[14%] z-20 h-4 w-4 text-[#FFF3CA]" />
@@ -783,7 +783,7 @@ export default function StorefrontView({
   return (
     <div id="top" className="flex min-h-screen flex-col bg-[#F4F4F6] text-[#1E1B18]">
       {/* ===== 1. FLOATING ROUNDED OBSIDIAN-GOLD HEADER ===== */}
-      <header className="sticky top-0 z-30 bg-[#F4F4F6]/90 px-2.5 pt-2.5 pb-2 backdrop-blur-md sm:px-3 sm:pt-3 lg:px-6">
+      <header className="sticky top-0 z-40 bg-[#F4F4F6]/90 px-2.5 pt-2.5 pb-2 backdrop-blur-md sm:px-3 sm:pt-3 lg:px-6">
         <div className="glitter-hero-bg relative mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 rounded-[20px] border border-[#D4AF6A]/40 px-3 py-2.5 text-white shadow-[0_10px_30px_-10px_rgba(21,19,17,0.55)] sm:flex-nowrap sm:gap-3 sm:rounded-[22px] sm:px-4 sm:py-3 lg:px-5">
           <div className="flex items-center gap-2 sm:gap-3">
             <a href="#top" className="flex items-center gap-2 sm:gap-2.5">
